@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تكافل | خيرك يمتد.. وفائضك يسعد غيرك</title>
+  <meta name="description" content="منصة خيرية تكافلية لمشاركة فائض الطعام والملابس والأثاث والمستلزمات مجانًا وبكرامة تامة." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- شريط علوي ثابت -->
+  <header class="top-header">
+    <div class="container header-inner">
+      <button type="button" class="brand" data-nav="home" aria-label="العودة إلى الرئيسية">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+            <rect width="40" height="40" rx="12" fill="#287D60" />
+            <path d="M20 30C20 30 10 23.6 10 16.5C10 13.4 12.4 11 15.4 11C17.2 11 18.9 11.9 20 13.3C21.1 11.9 22.8 11 24.6 11C27.6 11 30 13.4 30 16.5C30 23.6 20 30 20 30Z" fill="#FFFFFF" opacity="0.95"/>
+            <path d="M16 19.5L19 22.5L24.5 16.5" stroke="#D98268" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>تكافل</strong>
+          <small>منصة التكافل المجتمعي</small>
+        </span>
+      </button>
+
+      <nav class="desktop-nav" aria-label="التنقل الرئيسي">
+        <button type="button" class="nav-link active" data-nav="home">الرئيسية</button>
+        <button type="button" class="nav-link" data-nav="donations">التبرعات</button>
+        <button type="button" class="nav-link" data-nav="my-requests">طلباتي</button>
+        <button type="button" class="nav-link" data-nav="volunteers">سواعد الخير</button>
+        <button type="button" class="nav-link" id="nav-admin-btn" data-nav="admin" hidden>لوحة الإدارة</button>
+      </nav>
+
+      <div class="header-actions">
+        <span class="demo-pill" id="home-demo-pill" title="جميع البيانات المعروضة تجريبية لأغراض العرض">بيانات تجريبية</span>
+        <span class="auth-status-pill" id="header-auth-status">غير مسجل</span>
+        <button type="button" class="icon-btn notif-icon-btn" id="header-messages-btn" data-nav="messages" aria-label="الإشعارات والمحادثات" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="unread-badge" id="header-unread-badge" hidden>0</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="header-auth-btn" data-nav="account">تسجيل الدخول</button>
+        <button type="button" class="btn btn-danger btn-sm" id="header-logout-btn" hidden>خروج</button>
+        <button type="button" class="icon-btn header-account-icon" data-nav="account" aria-label="حسابي">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- حاوية التنبيهات العائمة -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="main-content">
+    <!-- 1. الصفحة الرئيسية -->
+    <section id="view-home" class="view active">
+      <!-- قسم الترحيب (Hero) -->
+      <section class="hero">
+        <div class="container hero-card">
+          <div class="hero-content">
+            <span class="hero-badge">مبادرة مجتمعية بكرامة تامة</span>
+            <h1>تكافل</h1>
+            <p class="hero-slogan">«خيرك يمتد.. وفائضك يسعد غيرك»</p>
+            <p class="hero-desc">
+              منصة خيرية تكافلية لمشاركة فائض الطعام والملابس والأثاث والمستلزمات مجانًا وبكرامة تامة.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" id="hero-donate-btn">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                أرغب في التبرع
+              </button>
+              <button type="button" class="btn btn-secondary" id="hero-need-btn">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="m21 21-4.3-4.3"/>
+                </svg>
+                أبحث عن احتياج
+              </button>
+            </div>
+          </div>
+
+          <!-- إحصائيات سريعة -->
+          <div class="stats-grid" id="home-stats">
+            <div class="stat-card">
+              <span class="stat-value" id="stat-donations">0</span>
+              <span class="stat-label">تبرع متاح</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-urgent">0</span>
+              <span class="stat-label">احتياج عاجل</span>
+            </div>
+            <div class="stat-card accent">
+              <span class="stat-value" id="stat-completed">0</span>
+              <span class="stat-label">حاجة مكتملة</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-volunteers">0</span>
+              <span class="stat-label">متطوع مسجل</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- تنبيه البيانات والخصوصية -->
+      <div class="container">
+        <div class="info-banner" id="home-demo-banner">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4M12 8h.01"/>
+          </svg>
+          <span id="home-demo-banner-text">تنويه: البيانات الظاهرة في محافظات اليمن (حضرموت، عدن، صنعاء وغيرها) هي <strong>بيانات تجريبية</strong> تحفظ محليًا في متصفحك، ولا تعرض أي معلومات شخصية للمحتاجين حفظًا لكرامتهم.</span>
+        </div>
+      </div>
+
+      <!-- البحث والفلترة -->
+      <section class="container filter-section" aria-label="البحث والتصفية">
+        <div class="filter-box">
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="search-input" placeholder="ابحث باسم التبرع أو الحاجة أو الوصف أو المنطقة..." />
+          </div>
+
+          <div class="filter-selects">
+            <select id="filter-governorate" aria-label="اختيار المحافظة">
+              <option value="all">كل المحافظات</option>
+            </select>
+            <select id="filter-district" aria-label="اختيار المنطقة">
+              <option value="all">كل المناطق</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" id="reset-filters-btn">إلغاء الفلاتر</button>
+          </div>
+
+          <!-- تصنيف حسب نوع التبرع -->
+          <div class="category-chips" id="category-chips" role="tablist" aria-label="التصنيف حسب النوع">
+            <button type="button" class="chip active" data-category="all">الكل</button>
+            <button type="button" class="chip" data-category="طعام">طعام</button>
+            <button type="button" class="chip" data-category="ملابس">ملابس</button>
+            <button type="button" class="chip" data-category="أثاث">أثاث</button>
+            <button type="button" class="chip" data-category="أجهزة">أجهزة</button>
+            <button type="button" class="chip" data-category="مستلزمات">مستلزمات</button>
+            <button type="button" class="chip" data-category="أخرى">أخرى</button>
+          </div>
+          <div id="active-filter-summary" class="active-filter-summary" hidden></div>
+        </div>
+      </section>
+
+      <!-- قسم تبرعات تناسب الاحتياجات -->
+      <section class="container section-block">
+        <div class="section-header">
+          <div>
+            <h2>تبرعات تناسب الاحتياجات</h2>
+            <p class="section-sub">مطابقة ذكية بين التبرعات المتاحة وغير المنتهية والاحتياجات المفتوحة</p>
+          </div>
+        </div>
+        <div id="home-matched-donations-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- قائمة التبرعات المتاحة -->
+      <section class="container section-block">
+        <div class="section-header">
+          <div>
+            <h2>التبرعات المتاحة</h2>
+            <p class="section-sub">مبادرات جود وعطاء متوفرة حاليًا للتسليم</p>
+          </div>
+          <button type="button" class="text-link" data-nav="donations">عرض الكل</button>
+        </div>
+        <div id="home-donations-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- قسم احتياجات يمكنك المساهمة في إكمالها -->
+      <section class="container section-block">
+        <div class="section-header">
+          <div>
+            <h2>احتياجات يمكنك المساهمة في إكمالها</h2>
+            <p class="section-sub">أكمل فرحة محتاج — احتياجات تشاركية يمكن أن يساهم فيها أكثر من متبرع حتى تكتمل</p>
+          </div>
+        </div>
+        <div id="home-shared-needs-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- قائمة الاحتياجات العاجلة -->
+      <section class="container section-block" id="urgent-needs-section">
+        <div class="section-header">
+          <div>
+            <h2>الاحتياجات العاجلة</h2>
+            <p class="section-sub">طلبات معتمدة تُعرض دون أسماء أو أرقام هواتف حفاظًا على الكرامة</p>
+          </div>
+          <button type="button" class="text-link" id="open-need-from-home">تقديم طلب احتياج</button>
+        </div>
+        <div id="home-needs-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- قسم سواعد الخير للمتطوعين -->
+      <section class="container section-block">
+        <div class="volunteer-banner">
+          <div class="volunteer-banner-text">
+            <span class="badge badge-secondary">سواعد الخير</span>
+            <h2>كن حلقة الوصل بين الخير ومستحقيه</h2>
+            <p>ساهم بوقتك في توصيل التبرعات أو فرزها أو تنسيق المبادرات في منطقتك.</p>
+          </div>
+          <div class="volunteer-banner-actions">
+            <button type="button" class="btn btn-primary" data-nav="volunteers">انضم إلى سواعد الخير</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- 2. صفحة التبرعات -->
+    <section id="view-donations" class="view">
+      <div class="container section-block">
+        <div class="page-head">
+          <div>
+            <h1>جميع التبرعات المتاحة</h1>
+            <p class="section-sub">تصفح كل التبرعات أو أضف تبرعًا جديدًا ليصل لمن يحتاجه</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="donations-add-btn">+ إضافة تبرع</button>
+        </div>
+        <div id="all-donations-grid" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. صفحة إضافة تبرع -->
+    <section id="view-add-donation" class="view">
+      <div class="container form-container">
+        <div class="form-card">
+          <div class="form-header">
+            <h1>إضافة تبرع جديد</h1>
+            <p>املأ تفاصيل الفائض المتاح لديك ليظهر فورًا في المنصة وتتم مطابقته مع الاحتياجات.</p>
+          </div>
+
+          <form id="donation-form" novalidate>
+            <input type="hidden" id="donation-edit-id" value="" />
+
+            <div class="form-group">
+              <label for="donation-title">اسم التبرع <span class="req">*</span></label>
+              <input type="text" id="donation-title" required placeholder="مثال: سلة غذائية متكاملة، ملابس شتوية للأطفال..." />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="donation-type">نوع التبرع <span class="req">*</span></label>
+                <select id="donation-type" required>
+                  <option value="">اختر النوع</option>
+                  <option value="طعام">طعام</option>
+                  <option value="ملابس">ملابس</option>
+                  <option value="أثاث">أثاث</option>
+                  <option value="أجهزة">أجهزة</option>
+                  <option value="مستلزمات">مستلزمات</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="donation-quantity">الكمية <span class="req">*</span></label>
+                <input type="number" id="donation-quantity" min="1" value="1" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="donation-desc">وصف التبرع <span class="req">*</span></label>
+              <textarea id="donation-desc" rows="3" required placeholder="اذكر الحالة والتفاصيل المهمة (مثال: نظيفة ومغلفة، صالحة للاستخدام المباشر...)"></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="donation-gov">المحافظة <span class="req">*</span></label>
+                <select id="donation-gov" required></select>
+              </div>
+              <div class="form-group">
+                <label for="donation-district">المديرية أو المنطقة <span class="req">*</span></label>
+                <select id="donation-district" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="donation-delivery">طريقة التسليم <span class="req">*</span></label>
+                <select id="donation-delivery" required>
+                  <option value="تسليم عبر متطوع تكافل">تسليم عبر متطوع تكافل</option>
+                  <option value="استلام من نقطة تجميع قريبة">استلام من نقطة تجميع قريبة</option>
+                  <option value="توصيل مباشر من المتبرع">توصيل مباشر من المتبرع</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="donation-expiry">تاريخ انتهاء العرض <span class="req">*</span></label>
+                <input type="date" id="donation-expiry" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="donation-image">صورة اختيارية</label>
+              <input type="file" id="donation-image" accept="image/*" />
+              <small class="hint">اختياري: صورة توضيحية للتبرع (يفضل ألا تتجاوز 1 ميجابايت).</small>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="donation-submit-btn">نشر التبرع</button>
+              <button type="button" class="btn btn-ghost" data-nav="home">إلغاء</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. صفحة طلب احتياج (اطلب حاجتك بكرامة) -->
+    <section id="view-add-need" class="view">
+      <div class="container form-container">
+        <div class="form-card">
+          <div class="form-header">
+            <span class="badge badge-primary">خصوصية وأمان</span>
+            <h1>اطلب حاجتك بكرامة</h1>
+            <p>بياناتك الشخصية محمية بالكامل؛ لا يتم عرض اسمك أو رقم هاتفك أو عنوانك الدقيق للعامة مطلقًا.</p>
+          </div>
+
+          <form id="need-form" novalidate>
+            <input type="hidden" id="need-edit-id" value="" />
+
+            <div class="form-group">
+              <label for="need-title">اسم الحاجة (اختياري)</label>
+              <input type="text" id="need-title" placeholder="مثال: بطانيات شتوية، سلة غذائية..." />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="need-type">نوع الحاجة <span class="req">*</span></label>
+                <select id="need-type" required>
+                  <option value="">اختر النوع</option>
+                  <option value="طعام">طعام</option>
+                  <option value="ملابس">ملابس</option>
+                  <option value="أثاث">أثاث</option>
+                  <option value="أجهزة">أجهزة</option>
+                  <option value="مستلزمات">مستلزمات</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="need-quantity">الكمية المطلوبة <span class="req">*</span></label>
+                <input type="number" id="need-quantity" min="1" value="1" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="need-desc">وصف الحاجة <span class="req">*</span></label>
+              <textarea id="need-desc" rows="3" required placeholder="صف الحاجة باختصار ووضوح دون ذكر أي معلومات شخصية..."></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="need-gov">المحافظة <span class="req">*</span></label>
+                <select id="need-gov" required></select>
+              </div>
+              <div class="form-group">
+                <label for="need-district">المديرية أو المنطقة <span class="req">*</span></label>
+                <select id="need-district" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="need-urgency">درجة الاستعجال <span class="req">*</span></label>
+                <select id="need-urgency" required>
+                  <option value="عاجل جدًا">عاجل جدًا</option>
+                  <option value="عاجل">عاجل</option>
+                  <option value="متوسط" selected>متوسط</option>
+                  <option value="عادي">عادي</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="need-image">صورة اختيارية</label>
+                <input type="file" id="need-image" accept="image/*" />
+              </div>
+            </div>
+
+            <label class="checkbox-wrap">
+              <input type="checkbox" id="need-allow-partial" checked />
+              <span>السماح بمشاركة أكثر من متبرع لإكمال الحاجة (يظهر في قسم «أكمل فرحة محتاج»)</span>
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-secondary" id="need-submit-btn">إرسال الطلب</button>
+              <button type="button" class="btn btn-ghost" data-nav="home">إلغاء</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. صفحة طلباتي والمطابقة -->
+    <section id="view-my-requests" class="view">
+      <div class="container section-block">
+        <div class="page-head">
+          <div>
+            <h1>طلباتي وحالة الاحتياجات</h1>
+            <p class="section-sub">تابع حالة طلباتك ونتائج المطابقة التلقائية مع التبرعات المتاحة</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="my-requests-add-btn">+ اطلب حاجتك بكرامة</button>
+        </div>
+
+        <!-- صندوق المطابقة الذكية -->
+        <div id="matching-results-box" class="matching-box"></div>
+
+        <div id="my-needs-grid" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- 6. صفحة سواعد الخير (المتطوعون) -->
+    <section id="view-volunteers" class="view">
+      <div class="container section-block">
+        <div class="page-head">
+          <div>
+            <h1>سواعد الخير</h1>
+            <p class="section-sub">سجّل كمتطوع أو انضم إلى المهام التطوعية الميدانية في محافظتك</p>
+          </div>
+        </div>
+
+        <div class="two-col-layout">
+          <!-- نموذج تسجيل متطوع -->
+          <div class="form-card">
+            <h2>التسجيل كمتطوع</h2>
+            <form id="volunteer-form" novalidate>
+              <div class="form-group">
+                <label for="vol-name">الاسم (تجريبي) <span class="req">*</span></label>
+                <input type="text" id="vol-name" required placeholder="مثال: سالم الحضرمي" />
+              </div>
+              <div class="form-group">
+                <label for="vol-region">المنطقة (المحافظة - المديرية) <span class="req">*</span></label>
+                <input type="text" id="vol-region" required placeholder="مثال: حضرموت - المكلا" />
+              </div>
+              <div class="form-group">
+                <label for="vol-type">نوع التطوع <span class="req">*</span></label>
+                <select id="vol-type" required>
+                  <option value="توصيل التبرعات">توصيل التبرعات</option>
+                  <option value="فرز وتجهيز">فرز وتجهيز</option>
+                  <option value="تنسيق ميداني">تنسيق ميداني</option>
+                  <option value="دعم تقني وتوعية">دعم تقني وتوعية</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="vol-time">أوقات التفرغ <span class="req">*</span></label>
+                <select id="vol-time" required>
+                  <option value="صباحًا">صباحًا</option>
+                  <option value="مساءً">مساءً</option>
+                  <option value="عطلة نهاية الأسبوع">عطلة نهاية الأسبوع</option>
+                  <option value="مرن حسب الحاجة">مرن حسب الحاجة</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">أرغب في التطوع</button>
+            </form>
+          </div>
+
+          <!-- قائمة المهام التطوعية التجريبية -->
+          <div>
+            <h2 class="sub-heading">مهام تطوعية تجريبية</h2>
+            <div id="volunteer-tasks-list" class="stack-list"></div>
+
+            <h2 class="sub-heading mt-24">المتطوعون المسجلون</h2>
+            <div id="volunteers-list" class="stack-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. صفحة حسابي والمصادقة -->
+    <section id="view-account" class="view">
+      <div class="container section-block">
+        <!-- واجهة الزائر (تسجيل الدخول / إنشاء حساب / استعادة كلمة المرور) -->
+        <div id="auth-guest-panel" class="form-container">
+          <div class="form-card">
+            <div class="auth-tabs" role="tablist" aria-label="خيارات الحساب">
+              <button type="button" class="auth-tab active" data-auth-tab="login">تسجيل الدخول</button>
+              <button type="button" class="auth-tab" data-auth-tab="signup">إنشاء حساب</button>
+              <button type="button" class="auth-tab" data-auth-tab="reset">استعادة كلمة المرور</button>
+            </div>
+
+            <!-- نموذج تسجيل الدخول -->
+            <form id="auth-login-form" class="auth-panel active" novalidate>
+              <div class="form-header">
+                <h1>مرحبًا بعودتك إلى تكافل</h1>
+                <p>سجّل دخولك لإدارة تبرعاتك وطلباتك ومتابعة مساهماتك.</p>
+              </div>
+              <div class="form-group">
+                <label for="login-email">البريد الإلكتروني <span class="req">*</span></label>
+                <input type="email" id="login-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+              </div>
+              <div class="form-group">
+                <label for="login-password">كلمة المرور <span class="req">*</span></label>
+                <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" dir="ltr" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-block" id="login-submit-btn">تسجيل الدخول</button>
+              </div>
+              <div class="auth-footer-link">
+                <button type="button" class="text-link" data-auth-tab="reset">نسيت كلمة المرور؟</button>
+              </div>
+            </form>
+
+            <!-- نموذج إنشاء حساب جديد -->
+            <form id="auth-signup-form" class="auth-panel" hidden novalidate>
+              <div class="form-header">
+                <h1>إنشاء حساب جديد</h1>
+                <p>انضم إلى منصة تكافل كمتبرع أو متطوع أو مستخدم.</p>
+              </div>
+              <div class="form-group">
+                <label for="signup-name">الاسم الكامل <span class="req">*</span></label>
+                <input type="text" id="signup-name" required autocomplete="name" placeholder="مثال: أحمد محمد" />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="signup-email">البريد الإلكتروني <span class="req">*</span></label>
+                  <input type="email" id="signup-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+                </div>
+                <div class="form-group">
+                  <label for="signup-password">كلمة المرور <span class="req">*</span></label>
+                  <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="signup-role">نوع الحساب <span class="req">*</span></label>
+                <select id="signup-role" required>
+                  <option value="user">مستخدم عادي</option>
+                  <option value="donor">متبرع</option>
+                  <option value="volunteer">متطوع</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="signup-gov">المحافظة</label>
+                  <select id="signup-gov"></select>
+                </div>
+                <div class="form-group">
+                  <label for="signup-district">المديرية أو المنطقة</label>
+                  <select id="signup-district"></select>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-block" id="signup-submit-btn">إنشاء الحساب</button>
+              </div>
+            </form>
+
+            <!-- نموذج استعادة كلمة المرور -->
+            <form id="auth-reset-form" class="auth-panel" hidden novalidate>
+              <div class="form-header">
+                <h1>استعادة كلمة المرور</h1>
+                <p>أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.</p>
+              </div>
+              <div class="form-group">
+                <label for="reset-email">البريد الإلكتروني <span class="req">*</span></label>
+                <input type="email" id="reset-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-secondary btn-block" id="reset-submit-btn">إرسال رابط الاستعادة</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- نموذج تعيين كلمة مرور جديدة (عند العودة من رابط الاستعادة) -->
+        <div id="auth-recovery-panel" class="form-container" hidden>
+          <div class="form-card">
+            <div class="form-header">
+              <h1>تعيين كلمة مرور جديدة</h1>
+              <p>أدخل كلمة المرور الجديدة لحسابك.</p>
+            </div>
+            <form id="auth-new-password-form" novalidate>
+              <div class="form-group">
+                <label for="new-password-input">كلمة المرور الجديدة <span class="req">*</span></label>
+                <input type="password" id="new-password-input" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-block">حفظ كلمة المرور الجديدة</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- واجهة المستخدم المسجل -->
+        <div id="auth-user-panel" hidden>
+          <div class="profile-card">
+            <div class="profile-info">
+              <div class="avatar" id="profile-avatar">م</div>
+              <div>
+                <div class="profile-title-row">
+                  <h1 id="profile-display-name">حسابي</h1>
+                  <span class="badge badge-primary" id="profile-role-badge">مستخدم عادي</span>
+                </div>
+                <p class="section-sub" id="profile-email-text"></p>
+              </div>
+            </div>
+            <div class="profile-actions">
+              <button type="button" class="btn btn-secondary btn-sm notif-icon-btn" id="account-messages-btn" data-nav="messages">
+                الإشعارات والمحادثات
+                <span class="tab-count" id="account-messages-badge" hidden>0</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="account-admin-btn" data-nav="admin" hidden>لوحة الإدارة</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="reset-demo-data-btn">إعادة ضبط البيانات التجريبية</button>
+              <button type="button" class="btn btn-danger btn-sm" id="logout-btn">تسجيل الخروج</button>
+            </div>
+          </div>
+
+          <!-- تعديل الملف الشخصي -->
+          <div class="form-card mt-24">
+            <h2>تعديل بيانات الملف الشخصي</h2>
+            <p class="section-sub" style="margin-bottom:14px;">يمكنك تحديث بياناتك الشخصية فقط، وتبقى صلاحية الإدارة محمية على مستوى قاعدة البيانات.</p>
+            <form id="profile-form" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="profile-full-name">الاسم الكامل <span class="req">*</span></label>
+                  <input type="text" id="profile-full-name" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-phone">رقم الهاتف (خاص بك فقط)</label>
+                  <input type="tel" id="profile-phone" placeholder="77xxxxxxx" dir="ltr" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="profile-gov">المحافظة</label>
+                  <select id="profile-gov"></select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-district">المديرية أو المنطقة</label>
+                  <select id="profile-district"></select>
+                </div>
+              </div>
+              <div class="form-group" id="profile-role-group">
+                <label for="profile-role">نوع الحساب (الدور)</label>
+                <select id="profile-role" disabled aria-readonly="true">
+                  <option value="user">مستخدم عادي</option>
+                  <option value="donor">متبرع</option>
+                  <option value="volunteer">متطوع</option>
+                  <option value="admin">مدير النظام</option>
+                </select>
+                <small class="hint">يُقرأ الدور من قاعدة البيانات ولا يمكن تغييره من الواجهة.</small>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="profile-save-btn">حفظ التغييرات</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- النسخ الاحتياطي ومعاينة الترحيل (المرحلة الثامنة - قراءة فقط) -->
+          <div class="form-card mt-24" id="migration-tools-card">
+            <div class="profile-title-row">
+              <h2>النسخ الاحتياطي ومعاينة ترحيل البيانات المحلية</h2>
+              <span class="badge badge-neutral">معاينة فقط (بدون تنفيذ)</span>
+            </div>
+            <p class="section-sub" style="margin-bottom:14px;">
+              تقرأ هذه الأداة البيانات المحفوظة محليًا في <code>localStorage</code> دون تعديلها أو حذفها، وتتيح تصدير نسخة احتياطية كاملة ومعاينة السجلات قبل الموافقة على الترحيل.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="export-local-backup-btn">تصدير نسخة احتياطية (JSON)</button>
+              <button type="button" class="btn btn-primary" id="preview-migration-btn">معاينة الترحيل</button>
+            </div>
+            <div id="migration-preview-result" class="mt-24" hidden></div>
+          </div>
+
+          <div class="section-block">
+            <h2 class="sub-heading" id="account-donations-heading">تبرعاتي التجريبية</h2>
+            <div id="user-donations-grid" class="cards-grid"></div>
+          </div>
+
+          <div class="section-block">
+            <h2 class="sub-heading">طلبات الاحتياج الخاصة بي</h2>
+            <div id="user-needs-grid" class="cards-grid"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-header">
+              <div>
+                <h2 class="sub-heading" style="margin-bottom:4px;">بلاغاتي</h2>
+                <p class="section-sub">تظهر لك بلاغاتك فقط ولا يطلع عليها أي مستخدم آخر.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="open-general-report-btn">إرسال بلاغ</button>
+            </div>
+            <div id="user-reports-list" class="admin-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. لوحة الإدارة -->
+    <section id="view-admin" class="view">
+      <div class="container section-block">
+        <div class="page-head">
+          <div>
+            <span class="badge badge-primary">إدارة المنصة</span>
+            <h1>لوحة تحكم المدير</h1>
+            <p class="section-sub">متابعة الإحصائيات الشاملة، مراجعة التبرعات والاحتياجات، إدارة المستخدمين، والبلاغات وسجل التدقيق</p>
+          </div>
+        </div>
+
+        <div class="stats-grid admin-stats">
+          <div class="stat-card">
+            <span class="stat-value" id="admin-stat-donations">0</span>
+            <span class="stat-label">إجمالي التبرعات</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="admin-stat-needs">0</span>
+            <span class="stat-label">إجمالي الاحتياجات</span>
+          </div>
+          <div class="stat-card accent">
+            <span class="stat-value" id="admin-stat-completed">0</span>
+            <span class="stat-label">الطلبات المكتملة</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="admin-stat-volunteers">0</span>
+            <span class="stat-label">المتطوعون</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="admin-stat-users">0</span>
+            <span class="stat-label">المستخدمون</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="admin-stat-claims-active">0</span>
+            <span class="stat-label">مساعدات قيد التنسيق</span>
+          </div>
+          <div class="stat-card accent">
+            <span class="stat-value" id="admin-stat-claims-delivered">0</span>
+            <span class="stat-label">مساعدات تم تسليمها</span>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <div class="admin-section-head">
+            <h2>إدارة التبرعات</h2>
+            <div class="admin-filter-bar">
+              <input type="search" id="admin-donations-search" placeholder="بحث في التبرعات..." aria-label="بحث في التبرعات" />
+              <select id="admin-donations-filter" aria-label="تصفية التبرعات">
+                <option value="all">الكل</option>
+                <option value="visible">الظاهرة فقط</option>
+                <option value="hidden">المخفية فقط</option>
+                <option value="expired">المنتهية الصلاحية</option>
+              </select>
+            </div>
+          </div>
+          <div id="admin-donations-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section">
+          <div class="admin-section-head">
+            <h2>إدارة الاحتياجات وتغيير الحالات</h2>
+            <div class="admin-filter-bar">
+              <input type="search" id="admin-needs-search" placeholder="بحث في الاحتياجات..." aria-label="بحث في الاحتياجات" />
+              <select id="admin-needs-filter" aria-label="تصفية الاحتياجات">
+                <option value="all">الكل</option>
+                <option value="visible">الظاهرة فقط</option>
+                <option value="hidden">المخفية فقط</option>
+                <option value="قيد المراجعة">قيد المراجعة</option>
+                <option value="معتمد">معتمد</option>
+                <option value="جارٍ التنسيق">جارٍ التنسيق</option>
+                <option value="اكتمل جزئيًا">اكتمل جزئيًا</option>
+                <option value="اكتملت الحاجة">اكتملت الحاجة</option>
+              </select>
+            </div>
+          </div>
+          <div id="admin-needs-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section">
+          <div class="admin-section-head">
+            <h2>إدارة المستخدمين والأدوار</h2>
+            <div class="admin-filter-bar">
+              <input type="search" id="admin-users-search" placeholder="بحث بالاسم أو المحافظة..." aria-label="بحث في المستخدمين" />
+              <select id="admin-users-role-filter" aria-label="تصفية حسب الدور">
+                <option value="all">كل الأدوار</option>
+                <option value="user">مستخدم عادي</option>
+                <option value="donor">متبرع</option>
+                <option value="volunteer">متطوع</option>
+                <option value="admin">مدير النظام</option>
+              </select>
+            </div>
+          </div>
+          <div id="admin-users-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section">
+          <div class="admin-section-head">
+            <h2>البلاغات الإدارية</h2>
+            <div class="admin-filter-bar">
+              <select id="admin-reports-filter" aria-label="تصفية البلاغات">
+                <option value="all">كل البلاغات</option>
+                <option value="open">مفتوح</option>
+                <option value="in_review">قيد المراجعة</option>
+                <option value="resolved">تمت المعالجة</option>
+                <option value="dismissed">مرفوض</option>
+              </select>
+            </div>
+          </div>
+          <div id="admin-reports-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section">
+          <h2>سجل التدقيق الإداري</h2>
+          <div id="admin-audit-list" class="admin-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. صفحة الإشعارات والمحادثات (المرحلة العاشرة) -->
+    <section id="view-messages" class="view">
+      <div class="container section-block">
+        <div class="section-header">
+          <div>
+            <h1>الإشعارات والمحادثات</h1>
+            <p class="section-sub">تابع تنبيهات طلباتك وتبرعاتك، وتواصل بأمان مع الأطراف المرتبطة بالتبرع أو الاحتياج.</p>
+          </div>
+          <div class="comm-tabs" role="tablist" aria-label="أقسام الإشعارات والمحادثات">
+            <button type="button" class="chip active" data-comm-tab="conversations">المحادثات <span id="comm-conv-unread" class="tab-count" hidden>0</span></button>
+            <button type="button" class="chip" data-comm-tab="notifications">الإشعارات <span id="comm-notif-unread" class="tab-count" hidden>0</span></button>
+          </div>
+        </div>
+
+        <div id="comm-setup-notice" class="info-banner" hidden>
+          <span>نظام الإشعارات والمحادثات يتطلب تفعيل ملف <code>supabase/phase10_notifications_chat.sql</code> في قاعدة البيانات.</span>
+        </div>
+
+        <!-- لوحة المحادثات -->
+        <div id="comm-panel-conversations" class="comm-panel">
+          <div class="chat-layout">
+            <aside class="chat-sidebar" aria-label="قائمة المحادثات">
+              <div class="chat-sidebar-head">
+                <strong>المحادثات النشطة والسابقة</strong>
+              </div>
+              <div id="conversations-list" class="conversations-list"></div>
+            </aside>
+
+            <div class="chat-thread" id="chat-thread-panel">
+              <div class="chat-thread-head" id="chat-thread-head" hidden>
+                <div>
+                  <strong id="chat-thread-title">محادثة</strong>
+                  <small id="chat-thread-subtitle" class="muted-text"></small>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="close-conversation-btn" hidden>إغلاق المحادثة</button>
+              </div>
+
+              <div id="chat-messages-list" class="chat-messages">
+                <div class="empty-state">اختر محادثة من القائمة لعرض الرسائل أو ابدأ محادثة من بطاقة التبرع بعد تسجيل الاهتمام.</div>
+              </div>
+
+              <form id="chat-message-form" class="chat-compose" hidden novalidate>
+                <input type="text" id="chat-message-input" maxlength="2000" placeholder="اكتب رسالتك للتنسيق..." aria-label="نص الرسالة" required />
+                <button type="submit" class="btn btn-primary btn-sm" id="chat-send-btn">إرسال</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- لوحة الإشعارات -->
+        <div id="comm-panel-notifications" class="comm-panel" hidden>
+          <div class="admin-section-head" style="margin-bottom:12px;">
+            <h2>التنبيهات الواردة</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="mark-all-notifications-read-btn">تحديد الكل كمقروء</button>
+          </div>
+          <div id="notifications-list" class="notif-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- قائمة الإضافة السريعة (+) -->
+  <div id="quick-add-modal" class="modal-backdrop" hidden>
+    <div class="action-sheet" role="dialog" aria-modal="true" aria-labelledby="quick-add-title">
+      <div class="sheet-handle"></div>
+      <h2 id="quick-add-title">اختر نوع المشاركة</h2>
+      <div class="sheet-options">
+        <button type="button" class="sheet-option" data-quick-action="add-donation">
+          <span class="sheet-icon primary">+</span>
+          <span>
+            <strong>إضافة تبرع</strong>
+            <small>شارك فائض طعام، ملابس، أثاث أو أجهزة</small>
+          </span>
+        </button>
+        <button type="button" class="sheet-option" data-quick-action="add-need">
+          <span class="sheet-icon secondary">♥</span>
+          <span>
+            <strong>طلب احتياج</strong>
+            <small>اطلب حاجتك بكرامة وخصوصية تامة</small>
+          </span>
+        </button>
+        <button type="button" class="sheet-option" data-quick-action="add-volunteer">
+          <span class="sheet-icon accent">★</span>
+          <span>
+            <strong>تسجيل تطوع</strong>
+            <small>انضم إلى فريق سواعد الخير في منطقتك</small>
+          </span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-block" id="close-quick-add">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل التبرع أو المساهمة الجزئية -->
+  <div id="detail-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <button type="button" class="modal-close" id="close-detail-modal" aria-label="إغلاق">×</button>
+      <div id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- نافذة إرسال بلاغ -->
+  <div id="report-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+      <button type="button" class="modal-close" id="close-report-modal" aria-label="إغلاق">×</button>
+      <h2 id="report-modal-title">إرسال بلاغ للإدارة</h2>
+      <p class="section-sub" id="report-target-summary" style="margin-bottom:14px;"></p>
+      <form id="report-form" novalidate>
+        <input type="hidden" id="report-target-id" value="" />
+        <div class="form-group" id="report-type-group">
+          <label for="report-target-type">نوع البلاغ <span class="req">*</span></label>
+          <select id="report-target-type" required>
+            <option value="donation">تبرع</option>
+            <option value="need">طلب احتياج</option>
+            <option value="user">مستخدم</option>
+            <option value="volunteer">متطوع</option>
+            <option value="other">أخرى</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="report-reason">سبب البلاغ <span class="req">*</span></label>
+          <input type="text" id="report-reason" required minlength="3" placeholder="مثال: محتوى غير مناسب، معلومات مضللة..." />
+        </div>
+        <div class="form-group">
+          <label for="report-details">تفاصيل إضافية (اختياري)</label>
+          <textarea id="report-details" rows="3" placeholder="أضف أي تفاصيل تساعد الإدارة على المراجعة..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-danger" id="report-submit-btn">إرسال البلاغ</button>
+          <button type="button" class="btn btn-ghost" id="cancel-report-btn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- شريط التنقل السفلي للجوال -->
+  <nav class="bottom-nav" aria-label="شريط التنقل السفلي">
+    <button type="button" class="bottom-nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5Z"/>
+      </svg>
+      <span>الرئيسية</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-nav="donations">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/>
+        <path d="M2 7h20v5H2z"/>
+        <path d="M12 22V7"/>
+      </svg>
+      <span>التبرعات</span>
+    </button>
+
+    <button type="button" class="bottom-nav-fab" id="fab-add-btn" aria-label="إضافة">
+      <span>+</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-nav="my-requests">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <span>طلباتي</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-nav="account">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>حسابي</span>
+    </button>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
