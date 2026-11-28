@@ -1937,6 +1937,7 @@
   function updateAuthHeaderAndGuards() {
     const adminAllowed = isAdmin() || hasPermission('can_link_donors_needs');
     const navAdminBtn = document.getElementById('nav-admin-btn');
+    const bottomNavAdminBtn = document.getElementById('bottom-nav-admin-btn');
     const accountAdminBtn = document.getElementById('account-admin-btn');
     const headerAuthBtn = document.getElementById('header-auth-btn');
     const headerAuthStatus = document.getElementById('header-auth-status');
@@ -1946,6 +1947,7 @@
     const accountUnreadBadge = document.getElementById('account-messages-badge');
 
     if (navAdminBtn) navAdminBtn.hidden = !adminAllowed;
+    if (bottomNavAdminBtn) bottomNavAdminBtn.hidden = !adminAllowed;
     if (accountAdminBtn) accountAdminBtn.hidden = !adminAllowed;
     if (headerLogoutBtn) headerLogoutBtn.hidden = !authState.user;
     if (headerMessagesBtn) headerMessagesBtn.hidden = !authState.user;
@@ -2517,36 +2519,33 @@
                   <div class="admin-row report-card">
                     <div class="report-card-top">
                       <div class="report-badges">
+                        <strong class="report-title">${escapeHtml(r.reason)}</strong>
                         <span class="report-target-badge ${escapeHtml(tMeta.cls)}">${escapeHtml(tMeta.label)}</span>
                         <span class="badge ${statusBadgeCls}">${escapeHtml(REPORT_STATUS_LABELS[r.status] || r.status)}</span>
                       </div>
-                      <span class="muted-text" style="font-size:0.8rem;">🕒 ${escapeHtml(formatArabicDateTime(r.created_at))}</span>
+                      <span class="report-date">🕒 ${escapeHtml(formatArabicDateTime(r.created_at))}</span>
                     </div>
 
-                    <div>
-                      <strong style="font-size:1rem;">${escapeHtml(r.reason)}</strong>
-                      ${r.details ? `<p class="card-desc" style="margin-top:4px;">${escapeHtml(r.details)}</p>` : ''}
-                    </div>
-
-                    <div class="report-info-grid">
-                      <div><strong>المُبلِّغ:</strong> ${escapeHtml(r.reporter_name || 'مستخدم')} ${r.reporter_phone ? `(<span dir="ltr">${escapeHtml(r.reporter_phone)}</span>)` : ''}</div>
-                      <div><strong>العنصر المُبلَّغ عنه:</strong> ${escapeHtml(r.target_title || 'غير محدد')}</div>
-                      ${r.admin_action ? `<div><strong>الإجراء المتخذ:</strong> ${escapeHtml(r.admin_action)}</div>` : ''}
-                      ${r.reviewed_by_name ? `<div><strong>المراجع:</strong> ${escapeHtml(r.reviewed_by_name)}</div>` : ''}
+                    <div class="report-meta-strip">
+                      ${r.details ? `<span class="report-desc-inline">${escapeHtml(r.details)}</span>` : ''}
+                      <span><strong>المُبلِّغ:</strong> ${escapeHtml(r.reporter_name || 'مستخدم')}${r.reporter_phone ? ` (<span dir="ltr">${escapeHtml(r.reporter_phone)}</span>)` : ''}</span>
+                      <span><strong>العنصر:</strong> ${escapeHtml(r.target_title || 'غير محدد')}</span>
+                      ${r.reviewed_by_name ? `<span><strong>المراجع:</strong> ${escapeHtml(r.reviewed_by_name)}</span>` : ''}
+                      ${r.admin_action ? `<span><strong>الإجراء:</strong> ${escapeHtml(r.admin_action)}</span>` : ''}
                     </div>
 
                     <div class="report-actions-bar">
-                      ${canPreview ? `<button type="button" class="btn btn-secondary btn-sm" data-preview-report-target="${escapeHtml(r.target_id)}" data-target-type="${escapeHtml(r.target_type)}">معاينة العنصر</button>` : ''}
-                      ${canHide ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="hide_target">إخفاء العنصر واعتماد البلاغ</button>` : ''}
-                      ${canSuspend ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="suspend_user">إيقاف العضو واعتماد البلاغ</button>` : ''}
                       <select aria-label="حالة البلاغ" id="report-status-${escapeHtml(r.id)}">
                         ${Object.entries(REPORT_STATUS_LABELS)
                           .map(([val, label]) => `<option value="${escapeHtml(val)}" ${r.status === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
                           .join('')}
                       </select>
                       <input type="text" id="report-action-${escapeHtml(r.id)}" value="${escapeHtml(r.admin_action || '')}" placeholder="ملاحظة / إجراء إداري..." aria-label="الإجراء الإداري" />
+                      ${canPreview ? `<button type="button" class="btn btn-secondary btn-sm" data-preview-report-target="${escapeHtml(r.target_id)}" data-target-type="${escapeHtml(r.target_type)}">معاينة</button>` : ''}
+                      ${canHide ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="hide_target">إخفاء</button>` : ''}
+                      ${canSuspend ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="suspend_user">إيقاف</button>` : ''}
                       <button type="button" class="btn btn-primary btn-sm" data-admin-review-report="${escapeHtml(r.id)}">حفظ</button>
-                      <button type="button" class="btn btn-danger btn-sm" data-admin-delete-report="${escapeHtml(r.id)}">حذف البلاغ</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-admin-delete-report="${escapeHtml(r.id)}">حذف</button>
                     </div>
                   </div>
                 `;
