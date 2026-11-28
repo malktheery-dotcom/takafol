@@ -2133,12 +2133,22 @@
 
     if (headerAuthBtn) {
       if (authState.user) {
-        const displayName = authState.profile?.full_name?.trim() || authState.user.email || 'حسابي';
+        const displayName = authState.profile?.full_name?.trim() || getPublicUserContact(authState.user, authState.profile) || 'حسابي';
         headerAuthBtn.textContent = displayName;
       } else {
         headerAuthBtn.textContent = 'تسجيل الدخول';
       }
     }
+  }
+
+  function getPublicUserContact(user, profile) {
+    const email = String(user?.email || '').trim();
+    const isPhoneAlias = email.toLowerCase().endsWith('@phone.takafol.app');
+    const phone = String(profile?.phone || user?.user_metadata?.phone || user?.phone || '').trim();
+    if (isPhoneAlias) {
+      return phone;
+    }
+    return email || phone;
   }
 
   function renderAccount() {
@@ -2167,12 +2177,13 @@
     userPanel.hidden = false;
 
     const p = authState.profile || {};
-    const displayName = p.full_name?.trim() || authState.user.email || p.phone || authState.user.phone || 'مستخدم تكافل';
+    const publicContact = getPublicUserContact(authState.user, p);
+    const displayName = p.full_name?.trim() || publicContact || 'مستخدم تكافل';
     const role = p.role || 'user';
 
     document.getElementById('profile-avatar').textContent = displayName.charAt(0).toUpperCase();
     document.getElementById('profile-display-name').textContent = displayName;
-    document.getElementById('profile-email-text').textContent = authState.user.email || p.phone || authState.user.phone || '';
+    document.getElementById('profile-email-text').textContent = publicContact;
     document.getElementById('profile-role-badge').textContent = ROLE_LABELS[role] || 'مستخدم عادي';
 
     document.getElementById('profile-full-name').value = p.full_name || '';
@@ -4476,11 +4487,34 @@
     const btn = document.getElementById('profile-save-btn');
     btn.disabled = true;
 
-    const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
-    if (!isAvailable) {
-      btn.disabled = false;
-      showToast('رقم الجوال هذا مستخدم بالفعل في حساب آخر.', 'error');
-      return;
+    const currentPhone = String(authState.profile?.phone || '').trim();
+    const phoneChanged = phoneCheck.formatted !== currentPhone;
+    const isPhoneAuth =
+      String(authState.user.email || '').toLowerCase().endsWith('@phone.takafol.app') ||
+      authState.user.user_metadata?.auth_type === 'phone';
+
+    if (phoneChanged) {
+      const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
+      if (!isAvailable) {
+        btn.disabled = false;
+        showToast('رقم الجوال هذا مستخدم بالفعل في حساب آخر.', 'error');
+        return;
+      }
+
+      if (isPhoneAuth) {
+        const { error: syncErr } = await window.supabaseClient.rpc('update_own_phone_auth', {
+          new_raw_phone: phoneCheck.formatted
+        });
+        if (syncErr) {
+          btn.disabled = false;
+          showToast(`تعذر مزامنة رقم الجوال مع الحساب: ${formatCloudError(syncErr, syncErr.message)}`, 'error');
+          return;
+        }
+        const { data: refreshed, error: refreshErr } = await window.supabaseClient.auth.refreshSession();
+        if (!refreshErr && refreshed?.user) {
+          authState.user = refreshed.user;
+        }
+      }
     }
 
     const updatePayload = {
