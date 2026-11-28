@@ -3918,6 +3918,12 @@
     };
   }
 
+  function phoneToAuthEmail(rawPhone) {
+    const phoneCheck = normalizePhoneNumber(rawPhone);
+    if (!phoneCheck.valid) return '';
+    return `${phoneCheck.formatted.replace(/^\+/, '')}@phone.takafol.app`;
+  }
+
   async function checkPhoneAvailable(formattedPhone) {
     if (!window.supabaseClient) return true;
     try {
@@ -4121,7 +4127,7 @@
         showToast(phoneCheck.error, 'error');
         return;
       }
-      credentials = { phone: phoneCheck.formatted, password };
+      credentials = { email: phoneToAuthEmail(phoneCheck.formatted), password };
     } else {
       const email = document.getElementById('login-email').value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -4205,13 +4211,14 @@
     const signupPayload =
       method === 'phone'
         ? {
-            phone: phoneCheck.formatted,
+            email: phoneToAuthEmail(phoneCheck.formatted),
             password,
             options: {
               data: {
                 full_name: fullName,
                 role: safeRole,
                 phone: phoneCheck.formatted,
+                auth_type: 'phone',
                 governorate,
                 district
               }
@@ -4225,6 +4232,7 @@
                 full_name: fullName,
                 role: safeRole,
                 phone: phoneCheck.formatted,
+                auth_type: 'email',
                 governorate,
                 district
               }
@@ -4232,14 +4240,31 @@
           };
 
     const { data, error } = await window.supabaseClient.auth.signUp(signupPayload);
-    btn.disabled = false;
 
     if (error) {
+      btn.disabled = false;
       showToast(formatCloudError(error, 'تعذر إنشاء الحساب.'), 'error');
       return;
     }
 
-    if (data.session && data.user) {
+    let activeSession = data?.session || null;
+    let activeUser = data?.user || null;
+
+    // إذا تم تأكيد البريد الداخلي عبر trigger قاعدة البيانات دون إرجاع جلسة مباشرة من signUp، نسجّل الدخول فوراً
+    if (!activeSession && method === 'phone' && activeUser) {
+      const { data: loginData, error: loginErr } = await window.supabaseClient.auth.signInWithPassword({
+        email: signupPayload.email,
+        password
+      });
+      if (!loginErr && loginData?.session && loginData?.user) {
+        activeSession = loginData.session;
+        activeUser = loginData.user;
+      }
+    }
+
+    btn.disabled = false;
+
+    if (activeSession && activeUser) {
       const { error: profErr } = await window.supabaseClient
         .from('profiles')
         .update({
@@ -4248,27 +4273,20 @@
           governorate,
           district
         })
-        .eq('id', data.user.id);
+        .eq('id', activeUser.id);
 
       if (profErr) {
         showToast(formatCloudError(profErr, 'تم إنشاء الحساب ولكن تعذر حفظ رقم الجوال.'), 'error');
       }
-      authState.user = data.user;
-      await loadUserProfile(data.user);
+      authState.user = activeUser;
+      await loadUserProfile(activeUser);
       e.target.reset();
       showToast('تم إنشاء الحساب وتسجيل الدخول بنجاح!', 'success');
       renderAll();
     } else if (method === 'phone') {
-      authMethodState.pendingSignupPhone = phoneCheck.formatted;
-      authMethodState.pendingSignupProfile = {
-        full_name: fullName,
-        phone: phoneCheck.formatted,
-        governorate,
-        district
-      };
-      const otpBox = document.getElementById('signup-otp-box');
-      if (otpBox) otpBox.hidden = false;
-      showToast('تم إنشاء الحساب وإرسال رمز التحقق (OTP) إلى جوالك. أدخل الرمز لتفعيل الحساب.', 'success');
+      e.target.reset();
+      switchAuthTab('login');
+      showToast('تم إنشاء الحساب! يمكنك الآن تسجيل الدخول برقم الجوال وكلمة المرور.', 'success');
     } else {
       e.target.reset();
       switchAuthTab('login');
