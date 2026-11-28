@@ -929,17 +929,49 @@
 
         <div class="admin-section" data-admin-section="reports">
           <div class="admin-section-head">
-            <h2>البلاغات الإدارية</h2>
-            <div class="admin-filter-bar">
-              <select id="admin-reports-filter" aria-label="تصفية البلاغات">
-                <option value="all">كل البلاغات</option>
+            <h2>مركز البلاغات الإدارية</h2>
+            <div class="admin-filter-bar reports-toolbar">
+              <input type="search" id="admin-reports-search" placeholder="بحث في السبب، التفاصيل، المُبلِّغ، أو العنصر..." aria-label="بحث في البلاغات" />
+              <select id="admin-reports-filter" aria-label="تصفية حسب الحالة">
+                <option value="all">كل الحالات</option>
+                <option value="pending">جديد / بانتظار المراجعة</option>
                 <option value="open">مفتوح</option>
                 <option value="in_review">قيد المراجعة</option>
                 <option value="resolved">تمت المعالجة</option>
                 <option value="dismissed">مرفوض</option>
               </select>
+              <select id="admin-reports-type-filter" aria-label="تصفية حسب نوع الهدف">
+                <option value="all">كل الأنواع</option>
+                <option value="donation">تبرع</option>
+                <option value="need">طلب احتياج</option>
+                <option value="user">عضو</option>
+                <option value="volunteer">متطوع</option>
+                <option value="other">أخرى</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="admin-reports-bulk-resolved-btn">حذف البلاغات المعالجة والمرفوضة</button>
+              <button type="button" class="btn btn-danger btn-sm" id="admin-reports-bulk-all-btn">حذف جميع البلاغات</button>
             </div>
           </div>
+
+          <div class="reports-kpi-grid">
+            <div class="reports-kpi-card">
+              <span class="reports-kpi-value" id="reports-stat-total">0</span>
+              <span class="reports-kpi-label">إجمالي البلاغات</span>
+            </div>
+            <div class="reports-kpi-card is-warning">
+              <span class="reports-kpi-value" id="reports-stat-pending">0</span>
+              <span class="reports-kpi-label">بانتظار المراجعة</span>
+            </div>
+            <div class="reports-kpi-card is-success">
+              <span class="reports-kpi-value" id="reports-stat-resolved">0</span>
+              <span class="reports-kpi-label">تمت معالجتها</span>
+            </div>
+            <div class="reports-kpi-card is-muted">
+              <span class="reports-kpi-value" id="reports-stat-dismissed">0</span>
+              <span class="reports-kpi-label">بلاغات مرفوضة</span>
+            </div>
+          </div>
+
           <div id="admin-reports-list" class="admin-list"></div>
         </div>
 

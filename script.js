@@ -939,6 +939,8 @@
       usersSearch: '',
       usersRole: 'all',
       reportsFilter: 'all',
+      reportsSearch: '',
+      reportsType: 'all',
       auditSearch: '',
       auditCategory: 'all'
     }
@@ -951,7 +953,7 @@
   }
 
   async function loadAdminCloudData() {
-    if (!window.supabaseClient || (!isAdmin() && !hasPermission('can_link_donors_needs'))) {
+    if (!window.supabaseClient || (!isAdmin() && !hasPermission('can_link_donors_needs') && !hasPermission('can_view_reports'))) {
       adminState.users = [];
       adminState.claims = [];
       adminState.reports = [];
@@ -962,15 +964,12 @@
 
     try {
       if (isAdmin()) {
-        const [membersRpcRes, claimsRes, reportsRes, auditRpcRes] = await Promise.all([
+        const [membersRpcRes, claimsRes, reportsRpcRes, auditRpcRes] = await Promise.all([
           window.supabaseClient.rpc('admin_list_members'),
           window.supabaseClient
             .from('donation_claims')
             .select('id, status, quantity_requested'),
-          window.supabaseClient
-            .from('reports')
-            .select('id, reporter_id, target_type, target_id, reason, details, status, admin_action, reviewed_by, reviewed_at, created_at')
-            .order('created_at', { ascending: false }),
+          window.supabaseClient.rpc('admin_get_reports'),
           window.supabaseClient.rpc('admin_get_audit_logs', { p_limit: 150 })
         ]);
 
@@ -988,12 +987,21 @@
 
         adminState.claims = !claimsRes.error && Array.isArray(claimsRes.data) ? claimsRes.data : [];
 
-        if (isMissingRelationError(reportsRes.error)) {
-          adminState.reportsReady = false;
-          adminState.reports = [];
+        if (reportsRpcRes.error) {
+          const fallbackRepRes = await window.supabaseClient
+            .from('reports')
+            .select('id, reporter_id, target_type, target_id, reason, details, status, admin_action, reviewed_by, reviewed_at, created_at')
+            .order('created_at', { ascending: false });
+          if (isMissingRelationError(fallbackRepRes.error)) {
+            adminState.reportsReady = false;
+            adminState.reports = [];
+          } else {
+            adminState.reportsReady = true;
+            adminState.reports = !fallbackRepRes.error && Array.isArray(fallbackRepRes.data) ? fallbackRepRes.data : [];
+          }
         } else {
           adminState.reportsReady = true;
-          adminState.reports = !reportsRes.error && Array.isArray(reportsRes.data) ? reportsRes.data : [];
+          adminState.reports = Array.isArray(reportsRpcRes.data) ? reportsRpcRes.data : [];
         }
 
         if (auditRpcRes.error) {
@@ -1012,6 +1020,12 @@
         } else {
           adminState.auditReady = true;
           adminState.auditLogs = Array.isArray(auditRpcRes.data) ? auditRpcRes.data : [];
+        }
+      } else if (hasPermission('can_view_reports')) {
+        const reportsRpcRes = await window.supabaseClient.rpc('admin_get_reports');
+        if (!reportsRpcRes.error) {
+          adminState.reportsReady = true;
+          adminState.reports = Array.isArray(reportsRpcRes.data) ? reportsRpcRes.data : [];
         }
       }
 
@@ -2435,45 +2449,110 @@
     }
 
     if (adminReports) {
+      const allReports = adminState.reports || [];
+      const totalRep = allReports.length;
+      const pendingRep = allReports.filter((r) => r.status === 'open' || r.status === 'in_review').length;
+      const resolvedRep = allReports.filter((r) => r.status === 'resolved').length;
+      const dismissedRep = allReports.filter((r) => r.status === 'dismissed').length;
+
+      const kpiTotal = document.getElementById('reports-stat-total');
+      const kpiPending = document.getElementById('reports-stat-pending');
+      const kpiResolved = document.getElementById('reports-stat-resolved');
+      const kpiDismissed = document.getElementById('reports-stat-dismissed');
+      if (kpiTotal) kpiTotal.textContent = String(totalRep);
+      if (kpiPending) kpiPending.textContent = String(pendingRep);
+      if (kpiResolved) kpiResolved.textContent = String(resolvedRep);
+      if (kpiDismissed) kpiDismissed.textContent = String(dismissedRep);
+
       if (!adminState.reportsReady) {
         adminReports.innerHTML = '<div class="empty-state">جدول البلاغات غير مفعّل بعد في قاعدة البيانات. يرجى مراجعة وتنفيذ <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
       } else {
         const repFilter = adminState.filters.reportsFilter;
-        const filteredReports = adminState.reports.filter((r) => repFilter === 'all' || r.status === repFilter);
+        const repType = adminState.filters.reportsType;
+        const repQuery = (adminState.filters.reportsSearch || '').trim().toLowerCase();
+
         const REPORT_STATUS_LABELS = {
-          open: 'مفتوح',
+          open: 'جديد / مفتوح',
           in_review: 'قيد المراجعة',
           resolved: 'تمت المعالجة',
           dismissed: 'مرفوض'
         };
+        const REPORT_TARGET_META = {
+          donation: { label: 'بلاغ على تبرع', cls: 'report-target-donation' },
+          need: { label: 'بلاغ على احتياج', cls: 'report-target-need' },
+          user: { label: 'بلاغ على عضو', cls: 'report-target-user' },
+          volunteer: { label: 'بلاغ على متطوع', cls: 'report-target-other' },
+          other: { label: 'بلاغ عام / أخرى', cls: 'report-target-other' }
+        };
+
+        const filteredReports = allReports.filter((r) => {
+          if (repFilter === 'pending') {
+            if (r.status !== 'open' && r.status !== 'in_review') return false;
+          } else if (repFilter !== 'all' && r.status !== repFilter) {
+            return false;
+          }
+          if (repType !== 'all' && r.target_type !== repType) return false;
+          if (repQuery) {
+            const hay = `${r.reason || ''} ${r.details || ''} ${r.reporter_name || ''} ${r.reporter_phone || ''} ${r.target_title || ''} ${r.admin_action || ''}`.toLowerCase();
+            if (!hay.includes(repQuery)) return false;
+          }
+          return true;
+        });
+
         adminReports.innerHTML = filteredReports.length
           ? filteredReports
-              .map(
-                (r) => `
-                <div class="admin-row">
-                  <div>
-                    <strong>${escapeHtml(r.reason)} (${escapeHtml(r.target_type)})</strong>
-                    ${r.details ? `<p class="card-desc">${escapeHtml(r.details)}</p>` : ''}
-                    <div class="card-meta">
-                      <span class="badge badge-secondary">${escapeHtml(REPORT_STATUS_LABELS[r.status] || r.status)}</span>
-                      ${r.admin_action ? `<span>الإجراء: ${escapeHtml(r.admin_action)}</span>` : ''}
-                      <span>${r.created_at ? escapeHtml(r.created_at.slice(0, 10)) : ''}</span>
+              .map((r) => {
+                const tMeta = REPORT_TARGET_META[r.target_type] || REPORT_TARGET_META.other;
+                const statusBadgeCls =
+                  r.status === 'resolved'
+                    ? 'badge-primary'
+                    : r.status === 'dismissed'
+                      ? 'badge-neutral'
+                      : 'badge-danger';
+                const canPreview = Boolean(r.target_id && ['donation', 'need', 'user'].includes(r.target_type));
+                const canHide = Boolean(r.target_id && ['donation', 'need'].includes(r.target_type));
+                const canSuspend = Boolean(r.target_id && r.target_type === 'user');
+
+                return `
+                  <div class="admin-row report-card">
+                    <div class="report-card-top">
+                      <div class="report-badges">
+                        <span class="report-target-badge ${escapeHtml(tMeta.cls)}">${escapeHtml(tMeta.label)}</span>
+                        <span class="badge ${statusBadgeCls}">${escapeHtml(REPORT_STATUS_LABELS[r.status] || r.status)}</span>
+                      </div>
+                      <span class="muted-text" style="font-size:0.8rem;">🕒 ${escapeHtml(formatArabicDateTime(r.created_at))}</span>
+                    </div>
+
+                    <div>
+                      <strong style="font-size:1rem;">${escapeHtml(r.reason)}</strong>
+                      ${r.details ? `<p class="card-desc" style="margin-top:4px;">${escapeHtml(r.details)}</p>` : ''}
+                    </div>
+
+                    <div class="report-info-grid">
+                      <div><strong>المُبلِّغ:</strong> ${escapeHtml(r.reporter_name || 'مستخدم')} ${r.reporter_phone ? `(<span dir="ltr">${escapeHtml(r.reporter_phone)}</span>)` : ''}</div>
+                      <div><strong>العنصر المُبلَّغ عنه:</strong> ${escapeHtml(r.target_title || 'غير محدد')}</div>
+                      ${r.admin_action ? `<div><strong>الإجراء المتخذ:</strong> ${escapeHtml(r.admin_action)}</div>` : ''}
+                      ${r.reviewed_by_name ? `<div><strong>المراجع:</strong> ${escapeHtml(r.reviewed_by_name)}</div>` : ''}
+                    </div>
+
+                    <div class="report-actions-bar">
+                      ${canPreview ? `<button type="button" class="btn btn-secondary btn-sm" data-preview-report-target="${escapeHtml(r.target_id)}" data-target-type="${escapeHtml(r.target_type)}">معاينة العنصر</button>` : ''}
+                      ${canHide ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="hide_target">إخفاء العنصر واعتماد البلاغ</button>` : ''}
+                      ${canSuspend ? `<button type="button" class="btn btn-ghost btn-sm" data-report-quick-action="${escapeHtml(r.id)}" data-action="suspend_user">إيقاف العضو واعتماد البلاغ</button>` : ''}
+                      <select aria-label="حالة البلاغ" id="report-status-${escapeHtml(r.id)}">
+                        ${Object.entries(REPORT_STATUS_LABELS)
+                          .map(([val, label]) => `<option value="${escapeHtml(val)}" ${r.status === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
+                          .join('')}
+                      </select>
+                      <input type="text" id="report-action-${escapeHtml(r.id)}" value="${escapeHtml(r.admin_action || '')}" placeholder="ملاحظة / إجراء إداري..." aria-label="الإجراء الإداري" />
+                      <button type="button" class="btn btn-primary btn-sm" data-admin-review-report="${escapeHtml(r.id)}">حفظ</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-admin-delete-report="${escapeHtml(r.id)}">حذف البلاغ</button>
                     </div>
                   </div>
-                  <div class="admin-controls">
-                    <select aria-label="حالة البلاغ" id="report-status-${escapeHtml(r.id)}">
-                      ${Object.entries(REPORT_STATUS_LABELS)
-                        .map(([val, label]) => `<option value="${escapeHtml(val)}" ${r.status === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
-                        .join('')}
-                    </select>
-                    <input type="text" id="report-action-${escapeHtml(r.id)}" value="${escapeHtml(r.admin_action || '')}" placeholder="الإجراء الإداري..." aria-label="الإجراء الإداري" />
-                    <button type="button" class="btn btn-primary btn-sm" data-admin-review-report="${escapeHtml(r.id)}">حفظ</button>
-                  </div>
-                </div>
-              `
-              )
+                `;
+              })
               .join('')
-          : '<div class="empty-state">لا توجد بلاغات حاليًا.</div>';
+          : '<div class="empty-state">لا توجد بلاغات مطابقة للتصفية الحالية.</div>';
       }
     }
 
@@ -2526,6 +2605,9 @@
     donation_hidden: { label: 'إخفاء تبرع', icon: '🙈', badgeClass: 'audit-badge-delete', category: 'content' },
     donation_shown: { label: 'إظهار تبرع', icon: '👁️', badgeClass: 'audit-badge-add', category: 'content' },
     report_reviewed: { label: 'مراجعة بلاغ', icon: '🛡️', badgeClass: 'audit-badge-edit', category: 'reports' },
+    report_deleted: { label: 'حذف بلاغ', icon: '🗑️', badgeClass: 'audit-badge-delete', category: 'reports' },
+    reports_bulk_deleted: { label: 'تنظيف البلاغات', icon: '🧹', badgeClass: 'audit-badge-delete', category: 'reports' },
+    report_action_taken: { label: 'إجراء فوري على بلاغ', icon: '⚡', badgeClass: 'audit-badge-add', category: 'reports' },
     contribution_approved: { label: 'اعتماد مساهمة', icon: '✅', badgeClass: 'audit-badge-add', category: 'contributions' },
     contribution_rejected: { label: 'رفض مساهمة', icon: '❌', badgeClass: 'audit-badge-delete', category: 'contributions' },
     donor_need_linked: { label: 'ربط متبرع بصاحب احتياج', icon: '🤝', badgeClass: 'audit-badge-add', category: 'contributions' },
@@ -2765,6 +2847,135 @@
       await loadCloudState();
     } catch (err) {
       console.error('adminDeleteMember error:', err);
+      notifyCloudError();
+    }
+  }
+
+  function previewReportedTarget(targetType, targetId) {
+    if (!targetId) {
+      showToast('لا يوجد عنصر مرتبط بهذا البلاغ للمعاينة.', 'error');
+      return;
+    }
+
+    if (targetType === 'donation') {
+      const exists = state.donations.some((d) => d.id === targetId);
+      if (!exists) {
+        showToast('التبرع المُبلَّغ عنه غير موجود أو تم حذفه.', 'error');
+        return;
+      }
+      openDonationModal(targetId);
+      return;
+    }
+
+    if (targetType === 'user') {
+      const exists = adminState.users.some((u) => u.id === targetId);
+      if (!exists) {
+        showToast('العضو المُبلَّغ عنه غير موجود أو تم حذفه.', 'error');
+        return;
+      }
+      openAdminMemberModal(targetId);
+      return;
+    }
+
+    if (targetType === 'need') {
+      const n = state.needs.find((item) => item.id === targetId);
+      if (!n) {
+        showToast('الاحتياج المُبلَّغ عنه غير موجود أو تم حذفه.', 'error');
+        return;
+      }
+      const modal = document.getElementById('detail-modal');
+      const body = document.getElementById('detail-modal-body');
+      if (!modal || !body) return;
+      const safeImg = sanitizeImageUrl(n.image);
+      body.innerHTML = `
+        ${safeImg ? `<img class="detail-img" src="${escapeHtml(safeImg)}" alt="${escapeHtml(n.title)}" />` : ''}
+        <span class="badge ${getUrgencyBadgeClass(n.urgency)}">${escapeHtml(n.urgency)}</span>
+        <span class="badge ${getStatusBadgeClass(n.status)}">${escapeHtml(n.status)}</span>
+        <h2 id="detail-modal-title" style="margin-top:8px;">${escapeHtml(n.title || n.type)}</h2>
+        <p style="color:var(--muted);margin-bottom:12px;">${escapeHtml(n.description)}</p>
+        <div class="card-meta" style="margin-bottom:12px;">
+          <span>النوع: ${escapeHtml(n.type)}</span>
+          <span>📍 ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
+          <span>الكمية: ${Number(n.fulfilledQuantity)}/${Number(n.quantity)}</span>
+        </div>
+        ${n.locationDetails ? `<div class="location-details-box"><strong>الموقع التفصيلي</strong>${escapeHtml(n.locationDetails)}</div>` : ''}
+      `;
+      modal.hidden = false;
+    }
+  }
+
+  async function adminDeleteReport(reportId) {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    if (!window.confirm('هل أنت متأكد من حذف هذا البلاغ نهائياً؟')) return;
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_delete_report', {
+        p_report_id: reportId
+      });
+      if (error) {
+        showToast(`تعذر حذف البلاغ: ${error.message}`, 'error');
+        return;
+      }
+      showToast('تم حذف البلاغ وتحديث الإحصائيات.', 'success');
+      await loadAdminCloudData();
+      renderAdmin();
+    } catch (err) {
+      console.error('adminDeleteReport error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function adminBulkDeleteReports(scope) {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    const msg =
+      scope === 'all'
+        ? 'تحذير شديد: هل أنت متأكد من حذف جميع البلاغات بالكامل وتفريغ القائمة؟ لا يمكن التراجع عن هذا الإجراء.'
+        : 'هل أنت متأكد من حذف جميع البلاغات المنتهية (تمت المعالجة والمرفوضة) مع الإبقاء على البلاغات قيد المراجعة؟';
+    if (!window.confirm(msg)) return;
+
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_bulk_delete_reports', {
+        p_scope: scope
+      });
+      if (error) {
+        showToast(`تعذر حذف البلاغات: ${error.message}`, 'error');
+        return;
+      }
+      const count = data?.deleted_count ?? 0;
+      showToast(`تم حذف ${count} بلاغ بنجاح.`, 'success');
+      await loadAdminCloudData();
+      renderAdmin();
+    } catch (err) {
+      console.error('adminBulkDeleteReports error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function adminTakeReportAction(reportId, action) {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    const confirmMsg =
+      action === 'suspend_user'
+        ? 'هل أنت متأكد من إيقاف حساب العضو المُبلَّغ عنه واعتماد البلاغ؟'
+        : 'هل أنت متأكد من إخفاء العنصر المُبلَّغ عنه فوراً واعتماد البلاغ؟';
+    if (!window.confirm(confirmMsg)) return;
+
+    const noteInput = document.getElementById(`report-action-${reportId}`);
+    const adminNotes = noteInput ? noteInput.value.trim() : '';
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_take_report_action', {
+        p_report_id: reportId,
+        p_action: action,
+        p_admin_notes: adminNotes
+      });
+      if (error) {
+        showToast(`تعذر تنفيذ الإجراء: ${error.message}`, 'error');
+        return;
+      }
+      showToast('تم تنفيذ الإجراء واعتماد البلاغ بنجاح.', 'success');
+      await loadCloudState();
+    } catch (err) {
+      console.error('adminTakeReportAction error:', err);
       notifyCloudError();
     }
   }
@@ -4165,7 +4376,52 @@
         );
         return;
       }
+
+      const previewRepBtn = e.target.closest('[data-preview-report-target]');
+      if (previewRepBtn) {
+        previewReportedTarget(previewRepBtn.dataset.targetType, previewRepBtn.dataset.previewReportTarget);
+        return;
+      }
+
+      const quickRepActionBtn = e.target.closest('[data-report-quick-action]');
+      if (quickRepActionBtn) {
+        await withButtonLoading(quickRepActionBtn, () =>
+          adminTakeReportAction(quickRepActionBtn.dataset.reportQuickAction, quickRepActionBtn.dataset.action)
+        );
+        return;
+      }
+
+      const deleteRepBtn = e.target.closest('[data-admin-delete-report]');
+      if (deleteRepBtn) {
+        await withButtonLoading(deleteRepBtn, () =>
+          adminDeleteReport(deleteRepBtn.dataset.adminDeleteReport)
+        );
+        return;
+      }
     });
+
+    const adminReportsSearch = document.getElementById('admin-reports-search');
+    if (adminReportsSearch) {
+      adminReportsSearch.addEventListener('input', (e) => {
+        adminState.filters.reportsSearch = e.target.value;
+        renderAdmin();
+      });
+    }
+    const adminReportsType = document.getElementById('admin-reports-type-filter');
+    if (adminReportsType) {
+      adminReportsType.addEventListener('change', (e) => {
+        adminState.filters.reportsType = e.target.value;
+        renderAdmin();
+      });
+    }
+    const bulkResolvedBtn = document.getElementById('admin-reports-bulk-resolved-btn');
+    if (bulkResolvedBtn) {
+      bulkResolvedBtn.addEventListener('click', () => withButtonLoading(bulkResolvedBtn, () => adminBulkDeleteReports('resolved')));
+    }
+    const bulkAllBtn = document.getElementById('admin-reports-bulk-all-btn');
+    if (bulkAllBtn) {
+      bulkAllBtn.addEventListener('click', () => withButtonLoading(bulkAllBtn, () => adminBulkDeleteReports('all')));
+    }
 
     const adminAuditSearch = document.getElementById('admin-audit-search');
     if (adminAuditSearch) {

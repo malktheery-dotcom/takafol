@@ -2073,3 +2073,127 @@ textarea {
   color: var(--primary);
   font-weight: 700;
 }
+
+/* ==========================================================================
+   المرحلة الخامسة عشرة: مركز البلاغات الإدارية الاحترافي
+   ========================================================================== */
+.reports-toolbar {
+  flex-wrap: wrap;
+}
+
+.reports-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.reports-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reports-kpi-card.is-warning {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.05);
+}
+
+.reports-kpi-card.is-success {
+  border-color: rgba(40, 125, 96, 0.35);
+  background: rgba(40, 125, 96, 0.05);
+}
+
+.reports-kpi-card.is-muted {
+  background: var(--bg);
+}
+
+.reports-kpi-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.reports-kpi-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.report-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.report-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.report-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-target-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.report-target-donation {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.report-target-need {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.report-target-user {
+  background: rgba(217, 72, 72, 0.12);
+  color: #b91c1c;
+}
+
+.report-target-other {
+  background: rgba(100, 116, 139, 0.14);
+  color: #475569;
+}
+
+.report-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.report-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-actions-bar input[type="text"] {
+  flex: 1;
+  min-width: 180px;
+}
