@@ -4510,26 +4510,44 @@
       return;
     }
 
+    const btn = document.getElementById('login-submit-btn');
+    btn.disabled = true;
+
     let credentials;
     if (method === 'phone') {
       const phoneRaw = document.getElementById('login-phone').value;
       const phoneCheck = normalizePhoneNumber(phoneRaw);
       if (!phoneCheck.valid) {
+        btn.disabled = false;
         showToast(phoneCheck.error, 'error');
         return;
       }
-      credentials = { email: phoneToAuthEmail(phoneCheck.formatted), password };
+      let loginEmail = '';
+      try {
+        const { data: resolvedEmail, error: resolveError } = await window.supabaseClient.rpc(
+          'resolve_login_email_by_phone',
+          { p_raw_phone: phoneCheck.formatted }
+        );
+        if (!resolveError && typeof resolvedEmail === 'string' && resolvedEmail.trim()) {
+          loginEmail = resolvedEmail.trim();
+        }
+      } catch {
+        // التراجع للخيار الافتراضي عند تعذر الاستعلام
+      }
+      if (!loginEmail) {
+        loginEmail = phoneToAuthEmail(phoneCheck.formatted);
+      }
+      credentials = { email: loginEmail, password };
     } else {
       const email = document.getElementById('login-email').value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        btn.disabled = false;
         showToast('يرجى إدخال بريد إلكتروني صحيح.', 'error');
         return;
       }
       credentials = { email, password };
     }
 
-    const btn = document.getElementById('login-submit-btn');
-    btn.disabled = true;
     const { data, error } = await window.supabaseClient.auth.signInWithPassword(credentials);
     btn.disabled = false;
 
