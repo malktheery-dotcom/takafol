@@ -2351,3 +2351,53 @@ textarea {
 .report-card > div:first-child {
   flex: 0 0 auto !important;
 }
+
+.audit-toolbar-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .audit-toolbar-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .audit-toolbar-actions .btn {
+    padding: 6px 10px;
+    font-size: 11px;
+    flex: 1;
+    text-align: center;
+    white-space: nowrap;
+    min-height: 34px;
+  }
+}
+
+.audit-log-card,
+#admin-audit-list > div {
+  min-height: unset !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 8px !important;
+}
+
+.audit-log-card > *,
+#admin-audit-list > div > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.audit-log-card > div:first-child,
+#admin-audit-list > div > div:first-child {
+  flex: 0 0 auto !important;
+  min-height: unset !important;
+}
