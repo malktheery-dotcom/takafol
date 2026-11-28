@@ -212,6 +212,12 @@ begin
         governorate = case when btrim(public.profiles.governorate) = '' then excluded.governorate else public.profiles.governorate end,
         district = case when btrim(public.profiles.district) = '' then excluded.district else public.profiles.district end;
 
+  if new.email like '%@phone.takafol.app' then
+    update auth.users
+    set email_confirmed_at = coalesce(email_confirmed_at, now())
+    where id = new.id;
+  end if;
+
   return new;
 end;
 $$;
