@@ -1,0 +1,25 @@
+{
+  "name": "takafol-app",
+  "version": "1.0.0",
+  "description": "**تكافل** منصة عربية تهدف إلى تعزيز التعاون والتراحم المجتمعي، من خلال ربط أصحاب الاحتياجات بالمتبرعين والمتطوعين، مع مراعاة كرامة المحتاج وخصوصيته.",
+  "main": "config.example.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:web": "node -e \"const fs=require('fs'); fs.mkdirSync('www',{recursive:true}); ['index.html','style.css','script.js','config.js','supabase-client.js','yemen-locations.js'].forEach(f=>fs.copyFileSync(f,'www/'+f)); console.log('Copied frontend files to www/');\"",
+    "cap:sync": "npm run build:web && npx cap sync android",
+    "android:build": "npm run cap:sync && cd android && gradlew.bat assembleDebug"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

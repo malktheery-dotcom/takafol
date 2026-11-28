@@ -1,0 +1,15 @@
+{
+  "appId": "com.takafol.app",
+  "appName": "تكافل",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#287D60"
+    }
+  }
+}
