@@ -1998,3 +1998,78 @@ textarea {
 .btn-whatsapp:hover {
   background: #1ebe5b;
 }
+
+/* ==========================================================================
+   المرحلة الرابعة عشرة: بطاقات سجل التدقيق الإداري العربية وأدوات الإدارة
+   ========================================================================== */
+.audit-toolbar {
+  flex-wrap: wrap;
+}
+
+.audit-card {
+  align-items: flex-start;
+}
+
+.audit-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.audit-badge-add {
+  background: rgba(34, 139, 94, 0.14);
+  color: #166534;
+}
+
+.audit-badge-edit {
+  background: rgba(37, 99, 235, 0.13);
+  color: #1d4ed8;
+}
+
+.audit-badge-delete {
+  background: rgba(217, 72, 72, 0.13);
+  color: #b91c1c;
+}
+
+.audit-entity-tag {
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.audit-details-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.audit-detail-pill {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.audit-detail-pill strong {
+  color: var(--primary);
+  font-weight: 700;
+}

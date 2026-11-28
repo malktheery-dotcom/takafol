@@ -938,7 +938,9 @@
       needsFilter: 'all',
       usersSearch: '',
       usersRole: 'all',
-      reportsFilter: 'all'
+      reportsFilter: 'all',
+      auditSearch: '',
+      auditCategory: 'all'
     }
   };
 
@@ -960,7 +962,7 @@
 
     try {
       if (isAdmin()) {
-        const [membersRpcRes, claimsRes, reportsRes, auditRes] = await Promise.all([
+        const [membersRpcRes, claimsRes, reportsRes, auditRpcRes] = await Promise.all([
           window.supabaseClient.rpc('admin_list_members'),
           window.supabaseClient
             .from('donation_claims')
@@ -969,11 +971,7 @@
             .from('reports')
             .select('id, reporter_id, target_type, target_id, reason, details, status, admin_action, reviewed_by, reviewed_at, created_at')
             .order('created_at', { ascending: false }),
-          window.supabaseClient
-            .from('audit_logs')
-            .select('id, actor_id, action, target_table, target_id, details, created_at')
-            .order('created_at', { ascending: false })
-            .limit(50)
+          window.supabaseClient.rpc('admin_get_audit_logs', { p_limit: 150 })
         ]);
 
         if (membersRpcRes.error) {
@@ -998,12 +996,22 @@
           adminState.reports = !reportsRes.error && Array.isArray(reportsRes.data) ? reportsRes.data : [];
         }
 
-        if (isMissingRelationError(auditRes.error)) {
-          adminState.auditReady = false;
-          adminState.auditLogs = [];
+        if (auditRpcRes.error) {
+          const fallbackAuditRes = await window.supabaseClient
+            .from('audit_logs')
+            .select('id, actor_id, action, target_table, target_id, details, created_at')
+            .order('created_at', { ascending: false })
+            .limit(100);
+          if (isMissingRelationError(fallbackAuditRes.error)) {
+            adminState.auditReady = false;
+            adminState.auditLogs = [];
+          } else {
+            adminState.auditReady = true;
+            adminState.auditLogs = !fallbackAuditRes.error && Array.isArray(fallbackAuditRes.data) ? fallbackAuditRes.data : [];
+          }
         } else {
           adminState.auditReady = true;
-          adminState.auditLogs = !auditRes.error && Array.isArray(auditRes.data) ? auditRes.data : [];
+          adminState.auditLogs = Array.isArray(auditRpcRes.data) ? auditRpcRes.data : [];
         }
       }
 
@@ -2391,6 +2399,7 @@
                 .map((p) => p.label);
               const isSuspended = u.account_status === 'suspended';
 
+              const isCurrentSelf = Boolean(authState.user && u.id === authState.user.id);
               return `
               <div class="admin-row ${isSuspended ? 'is-hidden' : ''}">
                 <div>
@@ -2416,6 +2425,7 @@
                       .map(([val, label]) => `<option value="${escapeHtml(val)}" ${u.role === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
                       .join('')}
                   </select>
+                  ${!isCurrentSelf ? `<button type="button" class="btn btn-danger btn-sm" data-admin-delete-member="${escapeHtml(u.id)}">حذف العضو</button>` : ''}
                 </div>
               </div>
             `;
@@ -2471,24 +2481,291 @@
       if (!adminState.auditReady) {
         adminAudit.innerHTML = '<div class="empty-state">سجل التدقيق غير مفعّل بعد في قاعدة البيانات. يرجى مراجعة وتنفيذ <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
       } else {
-        adminAudit.innerHTML = adminState.auditLogs.length
-          ? adminState.auditLogs
-              .map(
-                (log) => `
-                <div class="admin-row">
-                  <div>
-                    <strong>${escapeHtml(log.action)} — ${escapeHtml(log.target_table)}</strong>
-                    <div class="card-meta">
-                      <span>التفاصيل: ${escapeHtml(JSON.stringify(log.details || {}))}</span>
-                      <span>${log.created_at ? escapeHtml(log.created_at.replace('T', ' ').slice(0, 19)) : ''}</span>
+        const filteredLogs = getFilteredAuditLogs();
+        adminAudit.innerHTML = filteredLogs.length
+          ? filteredLogs
+              .map((log) => {
+                const meta = getAuditActionMeta(log.action);
+                const entityLabel = AUDIT_ENTITY_LABELS[log.target_table] || log.target_table || 'النظام';
+                const actorName = log.actor_name || 'النظام';
+                const actorRoleLabel = log.actor_role && ROLE_LABELS[log.actor_role] ? ROLE_LABELS[log.actor_role] : '';
+                const actorText = actorRoleLabel ? `${actorName} (${actorRoleLabel})` : actorName;
+                const detailsTags = formatAuditDetails(log.details || {}, log);
+
+                return `
+                  <div class="admin-row audit-card">
+                    <div style="width:100%;">
+                      <div class="audit-card-head">
+                        <span class="audit-badge ${escapeHtml(meta.badgeClass)}">${meta.icon} ${escapeHtml(meta.label)}</span>
+                        <span class="audit-entity-tag">${escapeHtml(entityLabel)}</span>
+                        <span class="muted-text" style="margin-inline-start:auto;font-size:0.8rem;">🕒 ${escapeHtml(formatArabicDateTime(log.created_at))}</span>
+                      </div>
+                      <div class="audit-details-tags">
+                        <span class="audit-detail-pill"><strong>المنفّذ:</strong> ${escapeHtml(actorText)}</span>
+                        ${detailsTags
+                          .map((item) => `<span class="audit-detail-pill"><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</span>`)
+                          .join('')}
+                      </div>
                     </div>
                   </div>
-                </div>
-              `
-              )
+                `;
+              })
               .join('')
-          : '<div class="empty-state">لا توجد سجلات تدقيق بعد.</div>';
+          : '<div class="empty-state">لا توجد سجلات تدقيق مطابقة للتصفية الحالية.</div>';
       }
+    }
+  }
+
+  const AUDIT_ACTION_META = {
+    need_status_changed: { label: 'تغيير حالة احتياج', icon: '🔄', badgeClass: 'audit-badge-edit', category: 'content' },
+    need_deleted: { label: 'حذف طلب احتياج', icon: '🗑️', badgeClass: 'audit-badge-delete', category: 'content' },
+    need_hidden: { label: 'إخفاء احتياج', icon: '🙈', badgeClass: 'audit-badge-delete', category: 'content' },
+    need_shown: { label: 'إظهار احتياج', icon: '👁️', badgeClass: 'audit-badge-add', category: 'content' },
+    donation_deleted: { label: 'حذف تبرع', icon: '🗑️', badgeClass: 'audit-badge-delete', category: 'content' },
+    donation_status_changed: { label: 'تحديث حالة تبرع', icon: '🔄', badgeClass: 'audit-badge-edit', category: 'content' },
+    donation_hidden: { label: 'إخفاء تبرع', icon: '🙈', badgeClass: 'audit-badge-delete', category: 'content' },
+    donation_shown: { label: 'إظهار تبرع', icon: '👁️', badgeClass: 'audit-badge-add', category: 'content' },
+    report_reviewed: { label: 'مراجعة بلاغ', icon: '🛡️', badgeClass: 'audit-badge-edit', category: 'reports' },
+    contribution_approved: { label: 'اعتماد مساهمة', icon: '✅', badgeClass: 'audit-badge-add', category: 'contributions' },
+    contribution_rejected: { label: 'رفض مساهمة', icon: '❌', badgeClass: 'audit-badge-delete', category: 'contributions' },
+    donor_need_linked: { label: 'ربط متبرع بصاحب احتياج', icon: '🤝', badgeClass: 'audit-badge-add', category: 'contributions' },
+    admin_member_profile_updated: { label: 'تعديل بيانات عضو', icon: '✏️', badgeClass: 'audit-badge-edit', category: 'members' },
+    member_permissions_updated: { label: 'تحديث صلاحيات عضو', icon: '🔐', badgeClass: 'audit-badge-edit', category: 'members' },
+    profile_role_changed: { label: 'تغيير دور عضو', icon: '👤', badgeClass: 'audit-badge-edit', category: 'members' },
+    admin_member_deleted: { label: 'حذف حساب عضو', icon: '🚫', badgeClass: 'audit-badge-delete', category: 'members' },
+    audit_logs_cleaned: { label: 'تنظيف سجل التدقيق', icon: '🧹', badgeClass: 'audit-badge-delete', category: 'reports' }
+  };
+
+  const AUDIT_ENTITY_LABELS = {
+    needs: 'الاحتياجات',
+    donations: 'التبرعات',
+    profiles: 'الأعضاء والصلاحيات',
+    reports: 'البلاغات',
+    need_contributions: 'المساهمات',
+    donor_need_links: 'ربط المتبرعين',
+    audit_logs: 'سجل التدقيق',
+    donation_claims: 'حجوزات التبرعات'
+  };
+
+  function getAuditActionMeta(action) {
+    return (
+      AUDIT_ACTION_META[action] || {
+        label: action || 'عملية إدارية',
+        icon: '📋',
+        badgeClass: 'audit-badge-edit',
+        category: 'reports'
+      }
+    );
+  }
+
+  function formatArabicDateTime(isoStr) {
+    if (!isoStr) return '—';
+    try {
+      const date = new Date(isoStr);
+      if (Number.isNaN(date.getTime())) return String(isoStr).replace('T', ' ').slice(0, 19);
+      return new Intl.DateTimeFormat('ar-EG', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(date);
+    } catch {
+      return String(isoStr).replace('T', ' ').slice(0, 19);
+    }
+  }
+
+  function formatAuditDetails(details) {
+    if (!details || typeof details !== 'object') return [];
+    const items = [];
+
+    if (details.title) items.push({ label: 'العنوان', value: String(details.title) });
+    if (details.full_name) items.push({ label: 'الاسم', value: String(details.full_name) });
+    if (details.phone) items.push({ label: 'الجوال', value: String(details.phone) });
+
+    if (details.old_status && details.new_status) {
+      items.push({ label: 'تغيير الحالة', value: `${details.old_status} ← ${details.new_status}` });
+    } else if (details.status) {
+      const statusMap = { open: 'مفتوح', in_review: 'قيد المراجعة', resolved: 'تمت المعالجة', dismissed: 'مرفوض' };
+      items.push({ label: 'الحالة', value: statusMap[details.status] || String(details.status) });
+    }
+
+    if (details.old_role && details.new_role) {
+      items.push({
+        label: 'تغيير الدور',
+        value: `${ROLE_LABELS[details.old_role] || details.old_role} ← ${ROLE_LABELS[details.new_role] || details.new_role}`
+      });
+    } else if (details.role) {
+      items.push({ label: 'الدور', value: ROLE_LABELS[details.role] || String(details.role) });
+    }
+
+    if (details.account_status) {
+      items.push({ label: 'حالة الحساب', value: details.account_status === 'suspended' ? 'موقوف' : 'نشط' });
+    }
+
+    if (typeof details.hidden === 'boolean') {
+      items.push({ label: 'الظهور', value: details.hidden ? 'مخفي' : 'ظاهر' });
+    }
+
+    if (details.amount !== undefined) {
+      items.push({ label: 'الكمية', value: String(details.amount) });
+    }
+
+    if (details.decision) {
+      items.push({ label: 'القرار', value: details.decision === 'approved' ? 'موافقة واعتماد' : 'رفض' });
+    }
+
+    if (details.admin_action) {
+      items.push({ label: 'الإجراء الإداري', value: String(details.admin_action) });
+    }
+
+    if (details.channel) {
+      const chMap = { in_app: 'إشعار داخل التطبيق', whatsapp: 'واتساب', copy: 'نسخ البطاقة' };
+      items.push({ label: 'قناة الإرسال', value: chMap[details.channel] || String(details.channel) });
+    }
+
+    if (details.deleted_count !== undefined) {
+      items.push({ label: 'السجلات المحذوفة', value: `${details.deleted_count} سجل (أقدم من ${details.days_old ?? 30} يوم)` });
+    }
+
+    const permKeys = PERMISSION_DEFINITIONS.filter((p) => details[p.key] === true).map((p) => p.label);
+    if (permKeys.length) {
+      items.push({ label: 'الصلاحيات المفعّلة', value: permKeys.join('، ') });
+    } else if (Object.keys(details).some((k) => k.startsWith('can_'))) {
+      items.push({ label: 'الصلاحيات', value: 'تم إلغاء جميع الصلاحيات الإضافية' });
+    }
+
+    return items;
+  }
+
+  function getFilteredAuditLogs() {
+    const query = (adminState.filters.auditSearch || '').trim().toLowerCase();
+    const category = adminState.filters.auditCategory || 'all';
+
+    return (adminState.auditLogs || []).filter((log) => {
+      const meta = getAuditActionMeta(log.action);
+      if (category !== 'all' && meta.category !== category) return false;
+      if (query) {
+        const entityLabel = AUDIT_ENTITY_LABELS[log.target_table] || log.target_table || '';
+        const detailsText = formatAuditDetails(log.details || {})
+          .map((d) => `${d.label} ${d.value}`)
+          .join(' ');
+        const hay = `${meta.label} ${entityLabel} ${log.actor_name || ''} ${detailsText}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }
+
+  function exportAuditLogs(format) {
+    const logs = getFilteredAuditLogs();
+    if (!logs.length) {
+      showToast('لا توجد سجلات مطابقة للتصدير.', 'error');
+      return;
+    }
+
+    const mapped = logs.map((log) => {
+      const meta = getAuditActionMeta(log.action);
+      const detailsText = formatAuditDetails(log.details || {})
+        .map((d) => `${d.label}: ${d.value}`)
+        .join(' | ');
+      return {
+        العملية: meta.label,
+        القسم: AUDIT_ENTITY_LABELS[log.target_table] || log.target_table || '',
+        المنفذ: log.actor_name || 'النظام',
+        الدور: ROLE_LABELS[log.actor_role] || log.actor_role || '',
+        التفاصيل: detailsText,
+        التاريخ: formatArabicDateTime(log.created_at)
+      };
+    });
+
+    let content = '';
+    let mime = 'application/json;charset=utf-8';
+    let ext = 'json';
+
+    if (format === 'csv') {
+      const headers = Object.keys(mapped[0]);
+      const escapeCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+      const rows = [headers.map(escapeCsv).join(','), ...mapped.map((row) => headers.map((h) => escapeCsv(row[h])).join(','))];
+      content = '\uFEFF' + rows.join('\n');
+      mime = 'text/csv;charset=utf-8';
+      ext = 'csv';
+    } else {
+      content = JSON.stringify(mapped, null, 2);
+    }
+
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `takafol-audit-logs-${new Date().toISOString().slice(0, 10)}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`تم تصدير ${mapped.length} سجل تدقيق بصيغة ${ext.toUpperCase()}.`, 'success');
+  }
+
+  async function clearOldAuditLogs() {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    const daysInput = window.prompt('أدخل عدد الأيام لتنظيف السجلات الأقدم منها (مثلاً 30 يومًا، أو 0 لتنظيف كل السجلات السابقة):', '30');
+    if (daysInput === null) return;
+
+    const days = Number(daysInput.trim());
+    if (!Number.isFinite(days) || days < 0) {
+      showToast('يرجى إدخال عدد أيام صحيح (0 أو أكثر).', 'error');
+      return;
+    }
+
+    if (!window.confirm(`هل أنت متأكد من حذف سجلات التدقيق الأقدم من ${days} يوم؟ لا يمكن التراجع عن هذا الإجراء.`)) {
+      return;
+    }
+
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_clear_old_audit_logs', {
+        p_days_old: Math.floor(days)
+      });
+      if (error) {
+        showToast(`تعذر تنظيف السجلات: ${error.message}`, 'error');
+        return;
+      }
+      const count = data?.deleted_count ?? 0;
+      showToast(`تم تنظيف ${count} سجل قديم بنجاح.`, 'success');
+      await loadAdminCloudData();
+      renderAdmin();
+    } catch (err) {
+      console.error('clearOldAuditLogs error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function adminDeleteMember(userId) {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    if (authState.user && userId === authState.user.id) {
+      showToast('لا يمكنك حذف حسابك الشخصي أثناء تسجيل الدخول.', 'error');
+      return;
+    }
+
+    const member = adminState.users.find((u) => u.id === userId);
+    const memberLabel = member?.full_name || member?.phone || 'هذا العضو';
+    const confirmed = window.confirm(
+      `تحذير: هل أنت متأكد من حذف حساب "${memberLabel}" نهائياً؟\n\nسيتم إزالة بيانات العضو وحسابه من النظام بالكامل ولن يمكن التراجع عن ذلك.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_delete_member', {
+        p_target_user_id: userId
+      });
+      if (error) {
+        showToast(`تعذر حذف العضو: ${error.message}`, 'error');
+        return;
+      }
+      showToast(`تم حذف حساب "${memberLabel}" نهائياً وتسجيل العملية في سجل التدقيق.`, 'success');
+      await loadCloudState();
+    } catch (err) {
+      console.error('adminDeleteMember error:', err);
+      notifyCloudError();
     }
   }
 
@@ -3880,7 +4157,36 @@
         openAdminMemberModal(editMemberBtn.dataset.adminEditMember);
         return;
       }
+
+      const deleteMemberBtn = e.target.closest('[data-admin-delete-member]');
+      if (deleteMemberBtn) {
+        await withButtonLoading(deleteMemberBtn, () =>
+          adminDeleteMember(deleteMemberBtn.dataset.adminDeleteMember)
+        );
+        return;
+      }
     });
+
+    const adminAuditSearch = document.getElementById('admin-audit-search');
+    if (adminAuditSearch) {
+      adminAuditSearch.addEventListener('input', (e) => {
+        adminState.filters.auditSearch = e.target.value;
+        renderAdmin();
+      });
+    }
+    const adminAuditCat = document.getElementById('admin-audit-category-filter');
+    if (adminAuditCat) {
+      adminAuditCat.addEventListener('change', (e) => {
+        adminState.filters.auditCategory = e.target.value;
+        renderAdmin();
+      });
+    }
+    const exportCsvBtn = document.getElementById('admin-audit-export-csv-btn');
+    if (exportCsvBtn) exportCsvBtn.addEventListener('click', () => exportAuditLogs('csv'));
+    const exportJsonBtn = document.getElementById('admin-audit-export-json-btn');
+    if (exportJsonBtn) exportJsonBtn.addEventListener('click', () => exportAuditLogs('json'));
+    const cleanupAuditBtn = document.getElementById('admin-audit-cleanup-btn');
+    if (cleanupAuditBtn) cleanupAuditBtn.addEventListener('click', () => withButtonLoading(cleanupAuditBtn, clearOldAuditLogs));
 
     const closeAdminMemberBtn = document.getElementById('close-admin-member-modal');
     if (closeAdminMemberBtn) closeAdminMemberBtn.addEventListener('click', closeAdminMemberModal);

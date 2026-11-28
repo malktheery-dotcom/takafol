@@ -944,7 +944,22 @@
         </div>
 
         <div class="admin-section" data-admin-section="reports">
-          <h2>سجل التدقيق الإداري</h2>
+          <div class="admin-section-head">
+            <h2>سجل التدقيق الإداري</h2>
+            <div class="admin-filter-bar audit-toolbar">
+              <input type="search" id="admin-audit-search" placeholder="بحث باسم المنفّذ أو العنوان أو التفاصيل..." aria-label="بحث في سجل التدقيق" />
+              <select id="admin-audit-category-filter" aria-label="تصفية حسب نوع العملية">
+                <option value="all">كل العمليات</option>
+                <option value="members">إدارة الأعضاء والصلاحيات</option>
+                <option value="contributions">المساهمات والربط</option>
+                <option value="content">الاحتياجات والتبرعات</option>
+                <option value="reports">البلاغات والنظام</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-csv-btn">تصدير CSV</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-json-btn">تصدير JSON</button>
+              <button type="button" class="btn btn-danger btn-sm" id="admin-audit-cleanup-btn">تنظيف السجلات القديمة</button>
+            </div>
+          </div>
           <div id="admin-audit-list" class="admin-list"></div>
         </div>
       </div>
