@@ -2330,3 +2330,24 @@ textarea {
     min-height: 36px;
   }
 }
+
+.report-card {
+  min-height: unset !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 10px !important;
+}
+
+.report-card > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.report-card > div:first-child {
+  flex: 0 0 auto !important;
+}
