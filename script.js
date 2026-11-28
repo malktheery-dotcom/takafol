@@ -1,5 +1,5 @@
-/* ==========================================================================
-   منصة تكافل - المنطق البرمجي وإدارة الحالة (LocalStorage)
+﻿/* ==========================================================================
+   Ù…Ù†ØµØ© ØªÙƒØ§ÙÙ„ - Ø§Ù„Ù…Ù†Ø·Ù‚ Ø§Ù„Ø¨Ø±Ù…Ø¬ÙŠ ÙˆØ¥Ø¯Ø§Ø±Ø© Ø§Ù„Ø­Ø§Ù„Ø© (LocalStorage)
    ========================================================================== */
 
 (() => {
@@ -7,25 +7,25 @@
 
   const STORAGE_KEY = 'takafol_app_state_v1';
 
-  // المحافظات والمديريات (تُحمّل من الملف المستقل yemen-locations.js)
+  // Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø§Øª ÙˆØ§Ù„Ù…Ø¯ÙŠØ±ÙŠØ§Øª (ØªÙØ­Ù…Ù‘Ù„ Ù…Ù† Ø§Ù„Ù…Ù„Ù Ø§Ù„Ù…Ø³ØªÙ‚Ù„ yemen-locations.js)
   const YEMEN_LOCATIONS = (window.YEMEN_LOCATIONS && Object.keys(window.YEMEN_LOCATIONS).length > 0)
     ? window.YEMEN_LOCATIONS
     : {
-        'حضرموت': ['المكلا', 'سيئون', 'تريم', 'الشحر', 'غيل باوزير'],
-        'عدن': ['المنصورة', 'خور مكسر', 'صيرة (كريتر)', 'الشيخ عثمان', 'التواهي'],
-        'أمانة العاصمة': ['السبعين', 'التحرير', 'معين', 'الوحدة']
+        'Ø­Ø¶Ø±Ù…ÙˆØª': ['Ø§Ù„Ù…ÙƒÙ„Ø§', 'Ø³ÙŠØ¦ÙˆÙ†', 'ØªØ±ÙŠÙ…', 'Ø§Ù„Ø´Ø­Ø±', 'ØºÙŠÙ„ Ø¨Ø§ÙˆØ²ÙŠØ±'],
+        'Ø¹Ø¯Ù†': ['Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©', 'Ø®ÙˆØ± Ù…ÙƒØ³Ø±', 'ØµÙŠØ±Ø© (ÙƒØ±ÙŠØªØ±)', 'Ø§Ù„Ø´ÙŠØ® Ø¹Ø«Ù…Ø§Ù†', 'Ø§Ù„ØªÙˆØ§Ù‡ÙŠ'],
+        'Ø£Ù…Ø§Ù†Ø© Ø§Ù„Ø¹Ø§ØµÙ…Ø©': ['Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†', 'Ø§Ù„ØªØ­Ø±ÙŠØ±', 'Ù…Ø¹ÙŠÙ†', 'Ø§Ù„ÙˆØ­Ø¯Ø©']
       };
 
   const NEED_STATUSES = [
-    'قيد المراجعة',
-    'معتمد',
-    'جارٍ التنسيق',
-    'جارٍ توفير المساعدة',
-    'اكتمل جزئيًا',
-    'اكتملت الحاجة'
+    'Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©',
+    'Ù…Ø¹ØªÙ…Ø¯',
+    'Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚',
+    'Ø¬Ø§Ø±Ù ØªÙˆÙÙŠØ± Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©',
+    'Ø§ÙƒØªÙ…Ù„ Ø¬Ø²Ø¦ÙŠÙ‹Ø§',
+    'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©'
   ];
 
-  // دالة مساعدة لحماية النصوص من XSS
+  // Ø¯Ø§Ù„Ø© Ù…Ø³Ø§Ø¹Ø¯Ø© Ù„Ø­Ù…Ø§ÙŠØ© Ø§Ù„Ù†ØµÙˆØµ Ù…Ù† XSS
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -49,23 +49,23 @@
     return d.toISOString().split('T')[0];
   }
 
-  // البيانات التجريبية الافتراضية عند فتح التطبيق لأول مرة
+  // Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ØªØ¬Ø±ÙŠØ¨ÙŠØ© Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠØ© Ø¹Ù†Ø¯ ÙØªØ­ Ø§Ù„ØªØ·Ø¨ÙŠÙ‚ Ù„Ø£ÙˆÙ„ Ù…Ø±Ø©
   function createInitialData() {
     return {
       donations: [
         {
           id: 'don_demo_1',
-          title: 'سلال غذائية أساسية (تجريبي)',
-          type: 'طعام',
-          description: 'سلال غذائية تحتوي على الأرز والدقيق والزيت والسكر، مغلفة وجاهزة للتسليم.',
+          title: 'Ø³Ù„Ø§Ù„ ØºØ°Ø§Ø¦ÙŠØ© Ø£Ø³Ø§Ø³ÙŠØ© (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          type: 'Ø·Ø¹Ø§Ù…',
+          description: 'Ø³Ù„Ø§Ù„ ØºØ°Ø§Ø¦ÙŠØ© ØªØ­ØªÙˆÙŠ Ø¹Ù„Ù‰ Ø§Ù„Ø£Ø±Ø² ÙˆØ§Ù„Ø¯Ù‚ÙŠÙ‚ ÙˆØ§Ù„Ø²ÙŠØª ÙˆØ§Ù„Ø³ÙƒØ±ØŒ Ù…ØºÙ„ÙØ© ÙˆØ¬Ø§Ù‡Ø²Ø© Ù„Ù„ØªØ³Ù„ÙŠÙ….',
           quantity: 6,
           reservedQuantity: 0,
           interestStatus: null,
           reservedByUser: 0,
           deliveryConfirmed: false,
-          governorate: 'حضرموت',
-          district: 'المكلا',
-          deliveryMethod: 'تسليم عبر متطوع تكافل',
+          governorate: 'Ø­Ø¶Ø±Ù…ÙˆØª',
+          district: 'Ø§Ù„Ù…ÙƒÙ„Ø§',
+          deliveryMethod: 'ØªØ³Ù„ÙŠÙ… Ø¹Ø¨Ø± Ù…ØªØ·ÙˆØ¹ ØªÙƒØ§ÙÙ„',
           expiryDate: getFutureDate(14),
           image: '',
           hidden: false,
@@ -74,17 +74,17 @@
         },
         {
           id: 'don_demo_2',
-          title: 'ملابس أطفال جديدة ومرتبة (تجريبي)',
-          type: 'ملابس',
-          description: 'مجموعة ملابس أطفال للأعمار من 4 إلى 10 سنوات، نظيفة ومغسولة ومرتبة.',
+          title: 'Ù…Ù„Ø§Ø¨Ø³ Ø£Ø·ÙØ§Ù„ Ø¬Ø¯ÙŠØ¯Ø© ÙˆÙ…Ø±ØªØ¨Ø© (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          type: 'Ù…Ù„Ø§Ø¨Ø³',
+          description: 'Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…Ù„Ø§Ø¨Ø³ Ø£Ø·ÙØ§Ù„ Ù„Ù„Ø£Ø¹Ù…Ø§Ø± Ù…Ù† 4 Ø¥Ù„Ù‰ 10 Ø³Ù†ÙˆØ§ØªØŒ Ù†Ø¸ÙŠÙØ© ÙˆÙ…ØºØ³ÙˆÙ„Ø© ÙˆÙ…Ø±ØªØ¨Ø©.',
           quantity: 12,
           reservedQuantity: 0,
           interestStatus: null,
           reservedByUser: 0,
           deliveryConfirmed: false,
-          governorate: 'عدن',
-          district: 'المنصورة',
-          deliveryMethod: 'استلام من نقطة تجميع قريبة',
+          governorate: 'Ø¹Ø¯Ù†',
+          district: 'Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©',
+          deliveryMethod: 'Ø§Ø³ØªÙ„Ø§Ù… Ù…Ù† Ù†Ù‚Ø·Ø© ØªØ¬Ù…ÙŠØ¹ Ù‚Ø±ÙŠØ¨Ø©',
           expiryDate: getFutureDate(25),
           image: '',
           hidden: false,
@@ -93,17 +93,17 @@
         },
         {
           id: 'don_demo_3',
-          title: 'بطانيات ومفارش شتوية (تجريبي)',
-          type: 'أثاث',
-          description: 'بطانيات دافئة بحالة ممتازة ومناسبة للأسر المحتاجة.',
+          title: 'Ø¨Ø·Ø§Ù†ÙŠØ§Øª ÙˆÙ…ÙØ§Ø±Ø´ Ø´ØªÙˆÙŠØ© (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          type: 'Ø£Ø«Ø§Ø«',
+          description: 'Ø¨Ø·Ø§Ù†ÙŠØ§Øª Ø¯Ø§ÙØ¦Ø© Ø¨Ø­Ø§Ù„Ø© Ù…Ù…ØªØ§Ø²Ø© ÙˆÙ…Ù†Ø§Ø³Ø¨Ø© Ù„Ù„Ø£Ø³Ø± Ø§Ù„Ù…Ø­ØªØ§Ø¬Ø©.',
           quantity: 8,
           reservedQuantity: 0,
           interestStatus: null,
           reservedByUser: 0,
           deliveryConfirmed: false,
-          governorate: 'صنعاء',
-          district: 'السبعين',
-          deliveryMethod: 'تسليم عبر متطوع تكافل',
+          governorate: 'ØµÙ†Ø¹Ø§Ø¡',
+          district: 'Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†',
+          deliveryMethod: 'ØªØ³Ù„ÙŠÙ… Ø¹Ø¨Ø± Ù…ØªØ·ÙˆØ¹ ØªÙƒØ§ÙÙ„',
           expiryDate: getFutureDate(30),
           image: '',
           hidden: false,
@@ -112,17 +112,17 @@
         },
         {
           id: 'don_demo_4',
-          title: 'مروحة سقفية ومصابيح شحن (تجريبي)',
-          type: 'أجهزة',
-          description: 'أجهزة منزلية بحالة جيدة جدًا تعمل بكفاءة وتناسب الأسر في المناطق الحارة.',
+          title: 'Ù…Ø±ÙˆØ­Ø© Ø³Ù‚ÙÙŠØ© ÙˆÙ…ØµØ§Ø¨ÙŠØ­ Ø´Ø­Ù† (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          type: 'Ø£Ø¬Ù‡Ø²Ø©',
+          description: 'Ø£Ø¬Ù‡Ø²Ø© Ù…Ù†Ø²Ù„ÙŠØ© Ø¨Ø­Ø§Ù„Ø© Ø¬ÙŠØ¯Ø© Ø¬Ø¯Ù‹Ø§ ØªØ¹Ù…Ù„ Ø¨ÙƒÙØ§Ø¡Ø© ÙˆØªÙ†Ø§Ø³Ø¨ Ø§Ù„Ø£Ø³Ø± ÙÙŠ Ø§Ù„Ù…Ù†Ø§Ø·Ù‚ Ø§Ù„Ø­Ø§Ø±Ø©.',
           quantity: 3,
           reservedQuantity: 0,
           interestStatus: null,
           reservedByUser: 0,
           deliveryConfirmed: false,
-          governorate: 'حضرموت',
-          district: 'سيئون',
-          deliveryMethod: 'توصيل مباشر من المتبرع',
+          governorate: 'Ø­Ø¶Ø±Ù…ÙˆØª',
+          district: 'Ø³ÙŠØ¦ÙˆÙ†',
+          deliveryMethod: 'ØªÙˆØµÙŠÙ„ Ù…Ø¨Ø§Ø´Ø± Ù…Ù† Ø§Ù„Ù…ØªØ¨Ø±Ø¹',
           expiryDate: getFutureDate(20),
           image: '',
           hidden: false,
@@ -131,17 +131,17 @@
         },
         {
           id: 'don_demo_5',
-          title: 'حقائب وقرطاسية مدرسية (تجريبي)',
-          type: 'مستلزمات',
-          description: 'حقائب مدرسية مع دفاتر وأقلام لطلاب المرحلة الأساسية.',
+          title: 'Ø­Ù‚Ø§Ø¦Ø¨ ÙˆÙ‚Ø±Ø·Ø§Ø³ÙŠØ© Ù…Ø¯Ø±Ø³ÙŠØ© (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          type: 'Ù…Ø³ØªÙ„Ø²Ù…Ø§Øª',
+          description: 'Ø­Ù‚Ø§Ø¦Ø¨ Ù…Ø¯Ø±Ø³ÙŠØ© Ù…Ø¹ Ø¯ÙØ§ØªØ± ÙˆØ£Ù‚Ù„Ø§Ù… Ù„Ø·Ù„Ø§Ø¨ Ø§Ù„Ù…Ø±Ø­Ù„Ø© Ø§Ù„Ø£Ø³Ø§Ø³ÙŠØ©.',
           quantity: 10,
           reservedQuantity: 0,
           interestStatus: null,
           reservedByUser: 0,
           deliveryConfirmed: false,
-          governorate: 'عدن',
-          district: 'خور مكسر',
-          deliveryMethod: 'استلام من نقطة تجميع قريبة',
+          governorate: 'Ø¹Ø¯Ù†',
+          district: 'Ø®ÙˆØ± Ù…ÙƒØ³Ø±',
+          deliveryMethod: 'Ø§Ø³ØªÙ„Ø§Ù… Ù…Ù† Ù†Ù‚Ø·Ø© ØªØ¬Ù…ÙŠØ¹ Ù‚Ø±ÙŠØ¨Ø©',
           expiryDate: getFutureDate(18),
           image: '',
           hidden: false,
@@ -152,15 +152,15 @@
       needs: [
         {
           id: 'need_demo_1',
-          title: 'سلال غذائية لأسر متعففة',
-          type: 'طعام',
-          description: 'حاجة عاجلة لسلال غذائية لأسر متعففة في المنطقة (بيان تجريبي).',
+          title: 'Ø³Ù„Ø§Ù„ ØºØ°Ø§Ø¦ÙŠØ© Ù„Ø£Ø³Ø± Ù…ØªØ¹ÙÙØ©',
+          type: 'Ø·Ø¹Ø§Ù…',
+          description: 'Ø­Ø§Ø¬Ø© Ø¹Ø§Ø¬Ù„Ø© Ù„Ø³Ù„Ø§Ù„ ØºØ°Ø§Ø¦ÙŠØ© Ù„Ø£Ø³Ø± Ù…ØªØ¹ÙÙØ© ÙÙŠ Ø§Ù„Ù…Ù†Ø·Ù‚Ø© (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ).',
           quantity: 5,
           fulfilledQuantity: 2,
-          governorate: 'حضرموت',
-          district: 'المكلا',
-          urgency: 'عاجل جدًا',
-          status: 'اكتمل جزئيًا',
+          governorate: 'Ø­Ø¶Ø±Ù…ÙˆØª',
+          district: 'Ø§Ù„Ù…ÙƒÙ„Ø§',
+          urgency: 'Ø¹Ø§Ø¬Ù„ Ø¬Ø¯Ù‹Ø§',
+          status: 'Ø§ÙƒØªÙ…Ù„ Ø¬Ø²Ø¦ÙŠÙ‹Ø§',
           allowPartial: true,
           image: '',
           hidden: false,
@@ -169,15 +169,15 @@
         },
         {
           id: 'need_demo_2',
-          title: 'ملابس موسمية للأطفال',
-          type: 'ملابس',
-          description: 'ملابس موسمية لأطفال أسرة مكونة من 4 أفراد (بيان تجريبي).',
+          title: 'Ù…Ù„Ø§Ø¨Ø³ Ù…ÙˆØ³Ù…ÙŠØ© Ù„Ù„Ø£Ø·ÙØ§Ù„',
+          type: 'Ù…Ù„Ø§Ø¨Ø³',
+          description: 'Ù…Ù„Ø§Ø¨Ø³ Ù…ÙˆØ³Ù…ÙŠØ© Ù„Ø£Ø·ÙØ§Ù„ Ø£Ø³Ø±Ø© Ù…ÙƒÙˆÙ†Ø© Ù…Ù† 4 Ø£ÙØ±Ø§Ø¯ (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ).',
           quantity: 4,
           fulfilledQuantity: 1,
-          governorate: 'عدن',
-          district: 'المنصورة',
-          urgency: 'عاجل',
-          status: 'معتمد',
+          governorate: 'Ø¹Ø¯Ù†',
+          district: 'Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©',
+          urgency: 'Ø¹Ø§Ø¬Ù„',
+          status: 'Ù…Ø¹ØªÙ…Ø¯',
           allowPartial: true,
           image: '',
           hidden: false,
@@ -186,15 +186,15 @@
         },
         {
           id: 'need_demo_6',
-          title: 'حاجة إلى 10 بطانيات شتوية',
-          type: 'أثاث',
-          description: 'توفير 10 بطانيات شتوية لأسر متعففة في المنطقة، يمكن لأكثر من متبرع المساهمة (بيان تجريبي).',
+          title: 'Ø­Ø§Ø¬Ø© Ø¥Ù„Ù‰ 10 Ø¨Ø·Ø§Ù†ÙŠØ§Øª Ø´ØªÙˆÙŠØ©',
+          type: 'Ø£Ø«Ø§Ø«',
+          description: 'ØªÙˆÙÙŠØ± 10 Ø¨Ø·Ø§Ù†ÙŠØ§Øª Ø´ØªÙˆÙŠØ© Ù„Ø£Ø³Ø± Ù…ØªØ¹ÙÙØ© ÙÙŠ Ø§Ù„Ù…Ù†Ø·Ù‚Ø©ØŒ ÙŠÙ…ÙƒÙ† Ù„Ø£ÙƒØ«Ø± Ù…Ù† Ù…ØªØ¨Ø±Ø¹ Ø§Ù„Ù…Ø³Ø§Ù‡Ù…Ø© (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ).',
           quantity: 10,
           fulfilledQuantity: 4,
-          governorate: 'صنعاء',
-          district: 'السبعين',
-          urgency: 'عاجل',
-          status: 'اكتمل جزئيًا',
+          governorate: 'ØµÙ†Ø¹Ø§Ø¡',
+          district: 'Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†',
+          urgency: 'Ø¹Ø§Ø¬Ù„',
+          status: 'Ø§ÙƒØªÙ…Ù„ Ø¬Ø²Ø¦ÙŠÙ‹Ø§',
           allowPartial: true,
           image: '',
           hidden: false,
@@ -203,15 +203,15 @@
         },
         {
           id: 'need_demo_3',
-          title: 'مستلزمات وحقائب مدرسية',
-          type: 'مستلزمات',
-          description: 'توفير مستلزمات مدرسية لطلاب محتاجين بداية الفصل الدراسي (بيان تجريبي).',
+          title: 'Ù…Ø³ØªÙ„Ø²Ù…Ø§Øª ÙˆØ­Ù‚Ø§Ø¦Ø¨ Ù…Ø¯Ø±Ø³ÙŠØ©',
+          type: 'Ù…Ø³ØªÙ„Ø²Ù…Ø§Øª',
+          description: 'ØªÙˆÙÙŠØ± Ù…Ø³ØªÙ„Ø²Ù…Ø§Øª Ù…Ø¯Ø±Ø³ÙŠØ© Ù„Ø·Ù„Ø§Ø¨ Ù…Ø­ØªØ§Ø¬ÙŠÙ† Ø¨Ø¯Ø§ÙŠØ© Ø§Ù„ÙØµÙ„ Ø§Ù„Ø¯Ø±Ø§Ø³ÙŠ (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ).',
           quantity: 6,
           fulfilledQuantity: 3,
-          governorate: 'صنعاء',
-          district: 'معين',
-          urgency: 'متوسط',
-          status: 'جارٍ توفير المساعدة',
+          governorate: 'ØµÙ†Ø¹Ø§Ø¡',
+          district: 'Ù…Ø¹ÙŠÙ†',
+          urgency: 'Ù…ØªÙˆØ³Ø·',
+          status: 'Ø¬Ø§Ø±Ù ØªÙˆÙÙŠØ± Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©',
           allowPartial: true,
           image: '',
           hidden: false,
@@ -220,15 +220,15 @@
         },
         {
           id: 'need_demo_4',
-          title: 'مروحة منزلية لكبار السن',
-          type: 'أجهزة',
-          description: 'جهاز تبريد أو مروحة منزلية لأسرة لديها كبار سن (بيان تجريبي).',
+          title: 'Ù…Ø±ÙˆØ­Ø© Ù…Ù†Ø²Ù„ÙŠØ© Ù„ÙƒØ¨Ø§Ø± Ø§Ù„Ø³Ù†',
+          type: 'Ø£Ø¬Ù‡Ø²Ø©',
+          description: 'Ø¬Ù‡Ø§Ø² ØªØ¨Ø±ÙŠØ¯ Ø£Ùˆ Ù…Ø±ÙˆØ­Ø© Ù…Ù†Ø²Ù„ÙŠØ© Ù„Ø£Ø³Ø±Ø© Ù„Ø¯ÙŠÙ‡Ø§ ÙƒØ¨Ø§Ø± Ø³Ù† (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ).',
           quantity: 1,
           fulfilledQuantity: 0,
-          governorate: 'حضرموت',
-          district: 'سيئون',
-          urgency: 'عاجل',
-          status: 'معتمد',
+          governorate: 'Ø­Ø¶Ø±Ù…ÙˆØª',
+          district: 'Ø³ÙŠØ¦ÙˆÙ†',
+          urgency: 'Ø¹Ø§Ø¬Ù„',
+          status: 'Ù…Ø¹ØªÙ…Ø¯',
           allowPartial: false,
           image: '',
           hidden: false,
@@ -237,15 +237,15 @@
         },
         {
           id: 'need_demo_5',
-          title: 'وجبات جافة ومواد تموينية',
-          type: 'طعام',
-          description: 'تم تأمين وجبات جافة ومواد تموينية لأسرة متعففة (بيان تجريبي مكتمل).',
+          title: 'ÙˆØ¬Ø¨Ø§Øª Ø¬Ø§ÙØ© ÙˆÙ…ÙˆØ§Ø¯ ØªÙ…ÙˆÙŠÙ†ÙŠØ©',
+          type: 'Ø·Ø¹Ø§Ù…',
+          description: 'ØªÙ… ØªØ£Ù…ÙŠÙ† ÙˆØ¬Ø¨Ø§Øª Ø¬Ø§ÙØ© ÙˆÙ…ÙˆØ§Ø¯ ØªÙ…ÙˆÙŠÙ†ÙŠØ© Ù„Ø£Ø³Ø±Ø© Ù…ØªØ¹ÙÙØ© (Ø¨ÙŠØ§Ù† ØªØ¬Ø±ÙŠØ¨ÙŠ Ù…ÙƒØªÙ…Ù„).',
           quantity: 3,
           fulfilledQuantity: 3,
-          governorate: 'عدن',
-          district: 'كريتر',
-          urgency: 'عادي',
-          status: 'اكتملت الحاجة',
+          governorate: 'Ø¹Ø¯Ù†',
+          district: 'ÙƒØ±ÙŠØªØ±',
+          urgency: 'Ø¹Ø§Ø¯ÙŠ',
+          status: 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©',
           allowPartial: true,
           image: '',
           hidden: false,
@@ -256,53 +256,53 @@
       volunteers: [
         {
           id: 'vol_demo_1',
-          name: 'سالم الحضرمي (تجريبي)',
-          region: 'حضرموت - المكلا',
-          type: 'توصيل التبرعات',
-          availability: 'مساءً',
+          name: 'Ø³Ø§Ù„Ù… Ø§Ù„Ø­Ø¶Ø±Ù…ÙŠ (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          region: 'Ø­Ø¶Ø±Ù…ÙˆØª - Ø§Ù„Ù…ÙƒÙ„Ø§',
+          type: 'ØªÙˆØµÙŠÙ„ Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª',
+          availability: 'Ù…Ø³Ø§Ø¡Ù‹',
           isUserCreated: false
         },
         {
           id: 'vol_demo_2',
-          name: 'أمل العدني (تجريبي)',
-          region: 'عدن - المنصورة',
-          type: 'فرز وتجهيز',
-          availability: 'عطلة نهاية الأسبوع',
+          name: 'Ø£Ù…Ù„ Ø§Ù„Ø¹Ø¯Ù†ÙŠ (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          region: 'Ø¹Ø¯Ù† - Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©',
+          type: 'ÙØ±Ø² ÙˆØªØ¬Ù‡ÙŠØ²',
+          availability: 'Ø¹Ø·Ù„Ø© Ù†Ù‡Ø§ÙŠØ© Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹',
           isUserCreated: false
         },
         {
           id: 'vol_demo_3',
-          name: 'عبدالله الصنعاني (تجريبي)',
-          region: 'صنعاء - السبعين',
-          type: 'تنسيق ميداني',
-          availability: 'مرن حسب الحاجة',
+          name: 'Ø¹Ø¨Ø¯Ø§Ù„Ù„Ù‡ Ø§Ù„ØµÙ†Ø¹Ø§Ù†ÙŠ (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+          region: 'ØµÙ†Ø¹Ø§Ø¡ - Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†',
+          type: 'ØªÙ†Ø³ÙŠÙ‚ Ù…ÙŠØ¯Ø§Ù†ÙŠ',
+          availability: 'Ù…Ø±Ù† Ø­Ø³Ø¨ Ø§Ù„Ø­Ø§Ø¬Ø©',
           isUserCreated: false
         }
       ],
       volunteerTasks: [
         {
           id: 'task_demo_1',
-          title: 'توصيل 6 سلال غذائية في المكلا',
-          region: 'حضرموت - المكلا',
-          time: 'اليوم 4:00 عصرًا',
+          title: 'ØªÙˆØµÙŠÙ„ 6 Ø³Ù„Ø§Ù„ ØºØ°Ø§Ø¦ÙŠØ© ÙÙŠ Ø§Ù„Ù…ÙƒÙ„Ø§',
+          region: 'Ø­Ø¶Ø±Ù…ÙˆØª - Ø§Ù„Ù…ÙƒÙ„Ø§',
+          time: 'Ø§Ù„ÙŠÙˆÙ… 4:00 Ø¹ØµØ±Ù‹Ø§',
           neededCount: 3,
           joinedCount: 1,
           joinedByMe: false
         },
         {
           id: 'task_demo_2',
-          title: 'فرز وتغليف ملابس الأطفال في المنصورة',
-          region: 'عدن - المنصورة',
-          time: 'السبت 10:00 صباحًا',
+          title: 'ÙØ±Ø² ÙˆØªØºÙ„ÙŠÙ Ù…Ù„Ø§Ø¨Ø³ Ø§Ù„Ø£Ø·ÙØ§Ù„ ÙÙŠ Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©',
+          region: 'Ø¹Ø¯Ù† - Ø§Ù„Ù…Ù†ØµÙˆØ±Ø©',
+          time: 'Ø§Ù„Ø³Ø¨Øª 10:00 ØµØ¨Ø§Ø­Ù‹Ø§',
           neededCount: 4,
           joinedCount: 2,
           joinedByMe: false
         },
         {
           id: 'task_demo_3',
-          title: 'توزيع البطانيات الشتوية في السبعين',
-          region: 'صنعاء - السبعين',
-          time: 'الأحد 5:00 مساءً',
+          title: 'ØªÙˆØ²ÙŠØ¹ Ø§Ù„Ø¨Ø·Ø§Ù†ÙŠØ§Øª Ø§Ù„Ø´ØªÙˆÙŠØ© ÙÙŠ Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†',
+          region: 'ØµÙ†Ø¹Ø§Ø¡ - Ø§Ù„Ø³Ø¨Ø¹ÙŠÙ†',
+          time: 'Ø§Ù„Ø£Ø­Ø¯ 5:00 Ù…Ø³Ø§Ø¡Ù‹',
           neededCount: 3,
           joinedCount: 1,
           joinedByMe: false
@@ -311,7 +311,7 @@
     };
   }
 
-  // تطبيع بيانات قديمة في LocalStorage لضمان التوافق
+  // ØªØ·Ø¨ÙŠØ¹ Ø¨ÙŠØ§Ù†Ø§Øª Ù‚Ø¯ÙŠÙ…Ø© ÙÙŠ LocalStorage Ù„Ø¶Ù…Ø§Ù† Ø§Ù„ØªÙˆØ§ÙÙ‚
   function normalizeDonation(d) {
     return {
       reservedQuantity: 0,
@@ -328,7 +328,7 @@
 
   function normalizeNeed(n) {
     return {
-      title: n.title || n.type || 'احتياج',
+      title: n.title || n.type || 'Ø§Ø­ØªÙŠØ§Ø¬',
       locationDetails: '',
       ...n,
       quantity: Math.max(1, Number(n.quantity) || 1),
@@ -339,10 +339,10 @@
   let state = loadState();
 
   const ROLE_LABELS = {
-    user: 'مستخدم عادي',
-    donor: 'متبرع',
-    volunteer: 'متطوع',
-    admin: 'مدير النظام'
+    user: 'Ù…Ø³ØªØ®Ø¯Ù… Ø¹Ø§Ø¯ÙŠ',
+    donor: 'Ù…ØªØ¨Ø±Ø¹',
+    volunteer: 'Ù…ØªØ·ÙˆØ¹',
+    admin: 'Ù…Ø¯ÙŠØ± Ø§Ù„Ù†Ø¸Ø§Ù…'
   };
 
   const authState = {
@@ -356,7 +356,7 @@
     return authState.profile?.role === 'admin';
   }
 
-  function requireAuth(actionMessage = 'يرجى تسجيل الدخول أولًا للمتابعة.') {
+  function requireAuth(actionMessage = 'ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ù„Ù…ØªØ§Ø¨Ø¹Ø©.') {
     if (authState.user) return true;
     showToast(actionMessage, 'error');
     navigateTo('account');
@@ -365,7 +365,7 @@
 
   function ensureCloudClient() {
     if (window.supabaseClient) return true;
-    showToast('اتصال قاعدة البيانات غير متاح حاليًا. يرجى التحقق من الإعدادات والاتصال.', 'error');
+    showToast('Ø§ØªØµØ§Ù„ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª ØºÙŠØ± Ù…ØªØ§Ø­ Ø­Ø§Ù„ÙŠÙ‹Ø§. ÙŠØ±Ø¬Ù‰ Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª ÙˆØ§Ù„Ø§ØªØµØ§Ù„.', 'error');
     return false;
   }
 
@@ -377,29 +377,29 @@
     return '';
   }
 
-  function formatCloudError(err, fallback = 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.') {
+  function formatCloudError(err, fallback = 'Ø­Ø¯Ø« Ø®Ø·Ø£ ØºÙŠØ± Ù…ØªÙˆÙ‚Ø¹ØŒ ÙŠØ±Ø¬Ù‰ Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø© Ù…Ø±Ø© Ø£Ø®Ø±Ù‰.') {
     if (!err) return fallback;
     const msg = String(err.message || err.error_description || err || '').trim();
     if (!msg) return fallback;
     const lower = msg.toLowerCase();
-    if (lower.includes('invalid login credentials')) return 'بيانات الدخول (البريد/الجوال أو كلمة المرور) غير صحيحة.';
-    if (lower.includes('email not confirmed')) return 'يرجى تأكيد بريدك الإلكتروني أولًا ثم تسجيل الدخول.';
-    if (lower.includes('phone not confirmed')) return 'يرجى تأكيد رقم الجوال عبر رمز التحقق (OTP) أولًا.';
-    if (lower.includes('user already registered') || lower.includes('phone_exists')) return 'هذا الحساب أو رقم الجوال مسجل مسبقًا.';
+    if (lower.includes('invalid login credentials')) return 'Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ø¯Ø®ÙˆÙ„ (Ø§Ù„Ø¨Ø±ÙŠØ¯/Ø§Ù„Ø¬ÙˆØ§Ù„ Ø£Ùˆ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±) ØºÙŠØ± ØµØ­ÙŠØ­Ø©.';
+    if (lower.includes('email not confirmed')) return 'ÙŠØ±Ø¬Ù‰ ØªØ£ÙƒÙŠØ¯ Ø¨Ø±ÙŠØ¯Ùƒ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ Ø£ÙˆÙ„Ù‹Ø§ Ø«Ù… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„.';
+    if (lower.includes('phone not confirmed')) return 'ÙŠØ±Ø¬Ù‰ ØªØ£ÙƒÙŠØ¯ Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ø¹Ø¨Ø± Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ (OTP) Ø£ÙˆÙ„Ù‹Ø§.';
+    if (lower.includes('user already registered') || lower.includes('phone_exists')) return 'Ù‡Ø°Ø§ Ø§Ù„Ø­Ø³Ø§Ø¨ Ø£Ùˆ Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ù…Ø³Ø¬Ù„ Ù…Ø³Ø¨Ù‚Ù‹Ø§.';
     if (lower.includes('idx_profiles_unique_phone') || (lower.includes('duplicate key') && lower.includes('phone'))) {
-      return 'رقم الجوال هذا مستخدم بالفعل في حساب آخر.';
+      return 'Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ù‡Ø°Ø§ Ù…Ø³ØªØ®Ø¯Ù… Ø¨Ø§Ù„ÙØ¹Ù„ ÙÙŠ Ø­Ø³Ø§Ø¨ Ø¢Ø®Ø±.';
     }
     if (lower.includes('unsupported phone provider') || lower.includes('sms') || lower.includes('phone_provider')) {
-      return 'ميزة رسائل SMS غير مفعّلة في إعدادات Supabase Auth حاليًا. يرجى تفعيل مزود SMS من لوحة Supabase أو استخدام البريد الإلكتروني.';
+      return 'Ù…ÙŠØ²Ø© Ø±Ø³Ø§Ø¦Ù„ SMS ØºÙŠØ± Ù…ÙØ¹Ù‘Ù„Ø© ÙÙŠ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Supabase Auth Ø­Ø§Ù„ÙŠÙ‹Ø§. ÙŠØ±Ø¬Ù‰ ØªÙØ¹ÙŠÙ„ Ù…Ø²ÙˆØ¯ SMS Ù…Ù† Ù„ÙˆØ­Ø© Supabase Ø£Ùˆ Ø§Ø³ØªØ®Ø¯Ø§Ù… Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ.';
     }
-    if (lower.includes('otp') && lower.includes('expired')) return 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد.';
-    if (lower.includes('token') && lower.includes('invalid')) return 'رمز التحقق غير صحيح.';
-    if (lower.includes('password should be at least')) return 'كلمة المرور يجب أن لا تقل عن 6 أحرف.';
+    if (lower.includes('otp') && lower.includes('expired')) return 'Ø§Ù†ØªÙ‡Øª ØµÙ„Ø§Ø­ÙŠØ© Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ØŒ ÙŠØ±Ø¬Ù‰ Ø·Ù„Ø¨ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯.';
+    if (lower.includes('token') && lower.includes('invalid')) return 'Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ ØºÙŠØ± ØµØ­ÙŠØ­.';
+    if (lower.includes('password should be at least')) return 'ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ÙŠØ¬Ø¨ Ø£Ù† Ù„Ø§ ØªÙ‚Ù„ Ø¹Ù† 6 Ø£Ø­Ø±Ù.';
     if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
-      return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت.';
+      return 'ØªØ¹Ø°Ø± Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø§Ù„Ø®Ø§Ø¯Ù…ØŒ ØªØ­Ù‚Ù‚ Ù…Ù† Ø§ØªØµØ§Ù„Ùƒ Ø¨Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª.';
     }
     if (lower.includes('jwt expired') || lower.includes('session_not_found')) {
-      return 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.';
+      return 'Ø§Ù†ØªÙ‡Øª ØµÙ„Ø§Ø­ÙŠØ© Ø§Ù„Ø¬Ù„Ø³Ø©ØŒ ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰.';
     }
     return msg;
   }
@@ -416,7 +416,7 @@
   }
 
   let lastCloudErrorAt = 0;
-  function notifyCloudError(message = 'تعذر الاتصال بقاعدة البيانات، تحقق من اتصالك بالإنترنت.') {
+  function notifyCloudError(message = 'ØªØ¹Ø°Ø± Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§ØªØŒ ØªØ­Ù‚Ù‚ Ù…Ù† Ø§ØªØµØ§Ù„Ùƒ Ø¨Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª.') {
     const now = Date.now();
     if (now - lastCloudErrorAt > 4500) {
       lastCloudErrorAt = now;
@@ -442,10 +442,10 @@
       if (demoPill) demoPill.hidden = true;
       if (demoBannerText) {
         demoBannerText.innerHTML =
-          'تنويه: جميع الطلبات تُعرض <strong>بخصوصية وكرامة تامة</strong> دون إظهار أي أسماء أو أرقام هواتف أو عناوين دقيقة للمحتاجين.';
+          'ØªÙ†ÙˆÙŠÙ‡: Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø·Ù„Ø¨Ø§Øª ØªÙØ¹Ø±Ø¶ <strong>Ø¨Ø®ØµÙˆØµÙŠØ© ÙˆÙƒØ±Ø§Ù…Ø© ØªØ§Ù…Ø©</strong> Ø¯ÙˆÙ† Ø¥Ø¸Ù‡Ø§Ø± Ø£ÙŠ Ø£Ø³Ù…Ø§Ø¡ Ø£Ùˆ Ø£Ø±Ù‚Ø§Ù… Ù‡ÙˆØ§ØªÙ Ø£Ùˆ Ø¹Ù†Ø§ÙˆÙŠÙ† Ø¯Ù‚ÙŠÙ‚Ø© Ù„Ù„Ù…Ø­ØªØ§Ø¬ÙŠÙ†.';
       }
-      if (resetBtn) resetBtn.textContent = 'تحديث البيانات';
-      if (accDonHeading) accDonHeading.textContent = 'تبرعاتي';
+      if (resetBtn) resetBtn.textContent = 'ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª';
+      if (accDonHeading) accDonHeading.textContent = 'ØªØ¨Ø±Ø¹Ø§ØªÙŠ';
     }
   }
 
@@ -567,7 +567,7 @@
           window.supabaseClient.from('volunteers').select(VOLUNTEER_COLUMNS).order('created_at', { ascending: false })
         ]);
 
-        // توافق احتياطي في حال لم يُنفَّذ phase11 بعد ولم يُنشأ public_donations
+        // ØªÙˆØ§ÙÙ‚ Ø§Ø­ØªÙŠØ§Ø·ÙŠ ÙÙŠ Ø­Ø§Ù„ Ù„Ù… ÙŠÙÙ†ÙÙ‘ÙŽØ° phase11 Ø¨Ø¹Ø¯ ÙˆÙ„Ù… ÙŠÙÙ†Ø´Ø£ public_donations
         if (donRes.error && isMissingRelationError(donRes.error)) {
           donRes = await window.supabaseClient
             .from('donations')
@@ -607,9 +607,9 @@
         }
         if (!needRes.error && Array.isArray(needRes.data)) {
           state.needs = needRes.data.map(mapDbNeed);
-          // جلب location_details للاحتياجات المصرح بها فقط (صاحب الطلب أو المدير) عبر الدالة الآمنة
+          // Ø¬Ù„Ø¨ location_details Ù„Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ø§Ù„Ù…ØµØ±Ø­ Ø¨Ù‡Ø§ ÙÙ‚Ø· (ØµØ§Ø­Ø¨ Ø§Ù„Ø·Ù„Ø¨ Ø£Ùˆ Ø§Ù„Ù…Ø¯ÙŠØ±) Ø¹Ø¨Ø± Ø§Ù„Ø¯Ø§Ù„Ø© Ø§Ù„Ø¢Ù…Ù†Ø©
           if (authState.user) {
-            const authorizedNeeds = state.needs.filter((n) => n.isUserCreated || isAdminUser());
+            const authorizedNeeds = state.needs.filter((n) => n.isUserCreated || isAdmin());
             if (authorizedNeeds.length > 0) {
               const locEntries = await Promise.all(
                 authorizedNeeds.map(async (n) => [n.id, await fetchAuthorizedNeedLocation(n.id)])
@@ -628,7 +628,7 @@
 
         if (donRes.error || needRes.error || volRes.error) {
           console.error('Supabase load errors:', donRes.error || needRes.error || volRes.error);
-          notifyCloudError('تعذر تحديث بعض البيانات من قاعدة البيانات.');
+          notifyCloudError('ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø¨Ø¹Ø¶ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ù…Ù† Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª.');
         }
 
         await Promise.all([loadAdminCloudData(), loadCommunicationsCloudData()]);
@@ -735,7 +735,7 @@
   }
 
   async function openDonationConversation(donationId, claimId = null) {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لفتح المحادثة.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„ÙØªØ­ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©.')) return;
     if (!ensureCloudClient()) return;
 
     try {
@@ -746,9 +746,9 @@
 
       if (error) {
         if (isMissingCommError(error)) {
-          showToast('نظام المحادثات غير مفعّل بعد في قاعدة البيانات (phase10_notifications_chat.sql).', 'error');
+          showToast('Ù†Ø¸Ø§Ù… Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø§Øª ØºÙŠØ± Ù…ÙØ¹Ù‘Ù„ Ø¨Ø¹Ø¯ ÙÙŠ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª (phase10_notifications_chat.sql).', 'error');
         } else {
-          showToast(`تعذر فتح المحادثة: ${error.message}`, 'error');
+          showToast(`ØªØ¹Ø°Ø± ÙØªØ­ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©: ${error.message}`, 'error');
         }
         return;
       }
@@ -771,7 +771,7 @@
     if (!requireAuth() || !ensureCloudClient() || !commState.activeConversationId) return false;
     const clean = String(text || '').trim();
     if (!clean) {
-      showToast('يرجى كتابة رسالة قبل الإرسال.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ ÙƒØªØ§Ø¨Ø© Ø±Ø³Ø§Ù„Ø© Ù‚Ø¨Ù„ Ø§Ù„Ø¥Ø±Ø³Ø§Ù„.', 'error');
       return false;
     }
 
@@ -782,7 +782,7 @@
     });
 
     if (error) {
-      showToast(`تعذر إرسال الرسالة: ${error.message}`, 'error');
+      showToast(`ØªØ¹Ø°Ø± Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø±Ø³Ø§Ù„Ø©: ${error.message}`, 'error');
       return false;
     }
 
@@ -798,7 +798,7 @@
       p_notification_ids: ids
     });
     if (error) {
-      showToast(`تعذر تحديث الإشعارات: ${error.message}`, 'error');
+      showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø¥Ø´Ø¹Ø§Ø±Ø§Øª: ${error.message}`, 'error');
       return;
     }
     await loadCommunicationsCloudData();
@@ -841,7 +841,7 @@
         (payload) => {
           scheduleRealtimeRefresh(false);
           if (payload.eventType === 'INSERT' && payload.new?.title) {
-            showToast(`إشعار جديد: ${payload.new.title}`, 'success');
+            showToast(`Ø¥Ø´Ø¹Ø§Ø± Ø¬Ø¯ÙŠØ¯: ${payload.new.title}`, 'success');
           }
         }
       )
@@ -992,12 +992,12 @@
   }
 
   function saveState() {
-    // الحفاظ على بيانات localStorage القديمة دون تعديل عند تفعيل الربط السحابي
+    // Ø§Ù„Ø­ÙØ§Ø¸ Ø¹Ù„Ù‰ Ø¨ÙŠØ§Ù†Ø§Øª localStorage Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø¯ÙˆÙ† ØªØ¹Ø¯ÙŠÙ„ Ø¹Ù†Ø¯ ØªÙØ¹ÙŠÙ„ Ø§Ù„Ø±Ø¨Ø· Ø§Ù„Ø³Ø­Ø§Ø¨ÙŠ
     if (window.supabaseClient) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
-  // قراءة النسخة المحلية القديمة (قراءة فقط دون أي تعديل)
+  // Ù‚Ø±Ø§Ø¡Ø© Ø§Ù„Ù†Ø³Ø®Ø© Ø§Ù„Ù…Ø­Ù„ÙŠØ© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© (Ù‚Ø±Ø§Ø¡Ø© ÙÙ‚Ø· Ø¯ÙˆÙ† Ø£ÙŠ ØªØ¹Ø¯ÙŠÙ„)
   function readLegacyLocalStorageData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -1015,11 +1015,11 @@
     }
   }
 
-  // تصدير نسخة احتياطية كاملة من LocalStorage إلى ملف JSON
+  // ØªØµØ¯ÙŠØ± Ù†Ø³Ø®Ø© Ø§Ø­ØªÙŠØ§Ø·ÙŠØ© ÙƒØ§Ù…Ù„Ø© Ù…Ù† LocalStorage Ø¥Ù„Ù‰ Ù…Ù„Ù JSON
   function exportLocalStorageBackup() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      showToast('لا توجد بيانات محفوظة في LocalStorage لتصديرها.', 'error');
+      showToast('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª Ù…Ø­ÙÙˆØ¸Ø© ÙÙŠ LocalStorage Ù„ØªØµØ¯ÙŠØ±Ù‡Ø§.', 'error');
       return;
     }
     let parsed = null;
@@ -1052,10 +1052,10 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('تم تنزيل النسخة الاحتياطية الكاملة بصيغة JSON.', 'success');
+    showToast('ØªÙ… ØªÙ†Ø²ÙŠÙ„ Ø§Ù„Ù†Ø³Ø®Ø© Ø§Ù„Ø§Ø­ØªÙŠØ§Ø·ÙŠØ© Ø§Ù„ÙƒØ§Ù…Ù„Ø© Ø¨ØµÙŠØºØ© JSON.', 'success');
   }
 
-  // تصنيف ومعاينة سجلات الترحيل دون تنفيذ أي كتابة في Supabase أو LocalStorage
+  // ØªØµÙ†ÙŠÙ ÙˆÙ…Ø¹Ø§ÙŠÙ†Ø© Ø³Ø¬Ù„Ø§Øª Ø§Ù„ØªØ±Ø­ÙŠÙ„ Ø¯ÙˆÙ† ØªÙ†ÙÙŠØ° Ø£ÙŠ ÙƒØªØ§Ø¨Ø© ÙÙŠ Supabase Ø£Ùˆ LocalStorage
   function buildMigrationPreview() {
     const legacy = readLegacyLocalStorageData();
     if (!legacy) {
@@ -1069,8 +1069,8 @@
       };
     }
 
-    const VALID_TYPES = new Set(['طعام', 'ملابس', 'أثاث', 'أجهزة', 'مستلزمات', 'أخرى']);
-    const VALID_URGENCY = new Set(['عاجل جدًا', 'عاجل', 'متوسط', 'عادي']);
+    const VALID_TYPES = new Set(['Ø·Ø¹Ø§Ù…', 'Ù…Ù„Ø§Ø¨Ø³', 'Ø£Ø«Ø§Ø«', 'Ø£Ø¬Ù‡Ø²Ø©', 'Ù…Ø³ØªÙ„Ø²Ù…Ø§Øª', 'Ø£Ø®Ø±Ù‰']);
+    const VALID_URGENCY = new Set(['Ø¹Ø§Ø¬Ù„ Ø¬Ø¯Ù‹Ø§', 'Ø¹Ø§Ø¬Ù„', 'Ù…ØªÙˆØ³Ø·', 'Ø¹Ø§Ø¯ÙŠ']);
     const items = [];
 
     const existingDonationKeys = new Set(
@@ -1088,24 +1088,24 @@
       const key = `${title}|${type}|${gov}|${dist}`;
 
       if (!title || !VALID_TYPES.has(type) || !desc || !gov || !dist || !d.deliveryMethod || !d.expiryDate || !Number.isFinite(qty) || qty < 1) {
-        items.push({ kind: 'تبرع', title: title || d.id || 'بدون عنوان', category: 'invalid', statusLabel: 'غير صالح', reason: 'حقول مطلوبة ناقصة أو قيم غير صالحة.' });
+        items.push({ kind: 'ØªØ¨Ø±Ø¹', title: title || d.id || 'Ø¨Ø¯ÙˆÙ† Ø¹Ù†ÙˆØ§Ù†', category: 'invalid', statusLabel: 'ØºÙŠØ± ØµØ§Ù„Ø­', reason: 'Ø­Ù‚ÙˆÙ„ Ù…Ø·Ù„ÙˆØ¨Ø© Ù†Ø§Ù‚ØµØ© Ø£Ùˆ Ù‚ÙŠÙ… ØºÙŠØ± ØµØ§Ù„Ø­Ø©.' });
         return;
       }
       if (existingDonationKeys.has(key) || seenDonationKeys.has(key)) {
-        items.push({ kind: 'تبرع', title, category: 'invalid', statusLabel: 'مكرر', reason: 'مطابق لسجل موجود مسبقًا في Supabase أو مكرر محليًا.' });
+        items.push({ kind: 'ØªØ¨Ø±Ø¹', title, category: 'invalid', statusLabel: 'Ù…ÙƒØ±Ø±', reason: 'Ù…Ø·Ø§Ø¨Ù‚ Ù„Ø³Ø¬Ù„ Ù…ÙˆØ¬ÙˆØ¯ Ù…Ø³Ø¨Ù‚Ù‹Ø§ ÙÙŠ Supabase Ø£Ùˆ Ù…ÙƒØ±Ø± Ù…Ø­Ù„ÙŠÙ‹Ø§.' });
         return;
       }
       seenDonationKeys.add(key);
 
       if (!d.isUserCreated || String(d.id || '').startsWith('don_demo_')) {
-        items.push({ kind: 'تبرع', title, category: 'excluded', statusLabel: 'مستبعد (تجريبي)', reason: 'بيانات تجريبية (isUserCreated=false) مستبعدة حسب السياسة المعتمدة.' });
+        items.push({ kind: 'ØªØ¨Ø±Ø¹', title, category: 'excluded', statusLabel: 'Ù…Ø³ØªØ¨Ø¹Ø¯ (ØªØ¬Ø±ÙŠØ¨ÙŠ)', reason: 'Ø¨ÙŠØ§Ù†Ø§Øª ØªØ¬Ø±ÙŠØ¨ÙŠØ© (isUserCreated=false) Ù…Ø³ØªØ¨Ø¹Ø¯Ø© Ø­Ø³Ø¨ Ø§Ù„Ø³ÙŠØ§Ø³Ø© Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø©.' });
         return;
       }
       if (Number(d.reservedQuantity) > 0 || d.deliveryConfirmed || d.interestStatus) {
-        items.push({ kind: 'تبرع', title, category: 'review', statusLabel: 'يحتاج مراجعة', reason: 'يحتوي على حالة حجز/تسليم محلية؛ سياسات RLS تمنع الإدراج المباشر بحجز غير صفري.' });
+        items.push({ kind: 'ØªØ¨Ø±Ø¹', title, category: 'review', statusLabel: 'ÙŠØ­ØªØ§Ø¬ Ù…Ø±Ø§Ø¬Ø¹Ø©', reason: 'ÙŠØ­ØªÙˆÙŠ Ø¹Ù„Ù‰ Ø­Ø§Ù„Ø© Ø­Ø¬Ø²/ØªØ³Ù„ÙŠÙ… Ù…Ø­Ù„ÙŠØ©Ø› Ø³ÙŠØ§Ø³Ø§Øª RLS ØªÙ…Ù†Ø¹ Ø§Ù„Ø¥Ø¯Ø±Ø§Ø¬ Ø§Ù„Ù…Ø¨Ø§Ø´Ø± Ø¨Ø­Ø¬Ø² ØºÙŠØ± ØµÙØ±ÙŠ.' });
         return;
       }
-      items.push({ kind: 'تبرع', title, category: 'ready', statusLabel: 'جاهز للترحيل', reason: 'مستوفٍ للحقول المطلوبة وسياسات RLS عند نسبته للمستخدم المسجل بموافقته.' });
+      items.push({ kind: 'ØªØ¨Ø±Ø¹', title, category: 'ready', statusLabel: 'Ø¬Ø§Ù‡Ø² Ù„Ù„ØªØ±Ø­ÙŠÙ„', reason: 'Ù…Ø³ØªÙˆÙÙ Ù„Ù„Ø­Ù‚ÙˆÙ„ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø© ÙˆØ³ÙŠØ§Ø³Ø§Øª RLS Ø¹Ù†Ø¯ Ù†Ø³Ø¨ØªÙ‡ Ù„Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø§Ù„Ù…Ø³Ø¬Ù„ Ø¨Ù…ÙˆØ§ÙÙ‚ØªÙ‡.' });
     });
 
     const existingNeedKeys = new Set(
@@ -1120,28 +1120,28 @@
       const gov = String(n.governorate || '');
       const dist = String(n.district || '');
       const qty = Number(n.quantity);
-      const urgency = String(n.urgency || 'متوسط');
+      const urgency = String(n.urgency || 'Ù…ØªÙˆØ³Ø·');
       const key = `${title}|${type}|${gov}|${dist}|${desc}`;
 
       if (!title || !VALID_TYPES.has(type) || !desc || !gov || !dist || !VALID_URGENCY.has(urgency) || !Number.isFinite(qty) || qty < 1) {
-        items.push({ kind: 'احتياج', title: title || n.id || 'بدون عنوان', category: 'invalid', statusLabel: 'غير صالح', reason: 'حقول مطلوبة ناقصة أو قيم غير صالحة.' });
+        items.push({ kind: 'Ø§Ø­ØªÙŠØ§Ø¬', title: title || n.id || 'Ø¨Ø¯ÙˆÙ† Ø¹Ù†ÙˆØ§Ù†', category: 'invalid', statusLabel: 'ØºÙŠØ± ØµØ§Ù„Ø­', reason: 'Ø­Ù‚ÙˆÙ„ Ù…Ø·Ù„ÙˆØ¨Ø© Ù†Ø§Ù‚ØµØ© Ø£Ùˆ Ù‚ÙŠÙ… ØºÙŠØ± ØµØ§Ù„Ø­Ø©.' });
         return;
       }
       if (existingNeedKeys.has(key) || seenNeedKeys.has(key)) {
-        items.push({ kind: 'احتياج', title, category: 'invalid', statusLabel: 'مكرر', reason: 'مطابق لاحتياج موجود مسبقًا في Supabase أو مكرر محليًا.' });
+        items.push({ kind: 'Ø§Ø­ØªÙŠØ§Ø¬', title, category: 'invalid', statusLabel: 'Ù…ÙƒØ±Ø±', reason: 'Ù…Ø·Ø§Ø¨Ù‚ Ù„Ø§Ø­ØªÙŠØ§Ø¬ Ù…ÙˆØ¬ÙˆØ¯ Ù…Ø³Ø¨Ù‚Ù‹Ø§ ÙÙŠ Supabase Ø£Ùˆ Ù…ÙƒØ±Ø± Ù…Ø­Ù„ÙŠÙ‹Ø§.' });
         return;
       }
       seenNeedKeys.add(key);
 
       if (!n.isUserCreated || String(n.id || '').startsWith('need_demo_')) {
-        items.push({ kind: 'احتياج', title, category: 'excluded', statusLabel: 'مستبعد (تجريبي)', reason: 'بيانات تجريبية (isUserCreated=false) مستبعدة حسب السياسة المعتمدة.' });
+        items.push({ kind: 'Ø§Ø­ØªÙŠØ§Ø¬', title, category: 'excluded', statusLabel: 'Ù…Ø³ØªØ¨Ø¹Ø¯ (ØªØ¬Ø±ÙŠØ¨ÙŠ)', reason: 'Ø¨ÙŠØ§Ù†Ø§Øª ØªØ¬Ø±ÙŠØ¨ÙŠØ© (isUserCreated=false) Ù…Ø³ØªØ¨Ø¹Ø¯Ø© Ø­Ø³Ø¨ Ø§Ù„Ø³ÙŠØ§Ø³Ø© Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø©.' });
         return;
       }
-      if (Number(n.fulfilledQuantity) > 0 || (n.status && n.status !== 'قيد المراجعة')) {
-        items.push({ kind: 'احتياج', title, category: 'review', statusLabel: 'يحتاج مراجعة', reason: 'حالته أو كميته المكتملة لا تطابق قيد الإدراج الأولي في RLS (قيد المراجعة / 0).' });
+      if (Number(n.fulfilledQuantity) > 0 || (n.status && n.status !== 'Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©')) {
+        items.push({ kind: 'Ø§Ø­ØªÙŠØ§Ø¬', title, category: 'review', statusLabel: 'ÙŠØ­ØªØ§Ø¬ Ù…Ø±Ø§Ø¬Ø¹Ø©', reason: 'Ø­Ø§Ù„ØªÙ‡ Ø£Ùˆ ÙƒÙ…ÙŠØªÙ‡ Ø§Ù„Ù…ÙƒØªÙ…Ù„Ø© Ù„Ø§ ØªØ·Ø§Ø¨Ù‚ Ù‚ÙŠØ¯ Ø§Ù„Ø¥Ø¯Ø±Ø§Ø¬ Ø§Ù„Ø£ÙˆÙ„ÙŠ ÙÙŠ RLS (Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø© / 0).' });
         return;
       }
-      items.push({ kind: 'احتياج', title, category: 'ready', statusLabel: 'جاهز للترحيل', reason: 'مستوفٍ للحقول المطلوبة وسياسات RLS عند نسبته للمستخدم المسجل بموافقته.' });
+      items.push({ kind: 'Ø§Ø­ØªÙŠØ§Ø¬', title, category: 'ready', statusLabel: 'Ø¬Ø§Ù‡Ø² Ù„Ù„ØªØ±Ø­ÙŠÙ„', reason: 'Ù…Ø³ØªÙˆÙÙ Ù„Ù„Ø­Ù‚ÙˆÙ„ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø© ÙˆØ³ÙŠØ§Ø³Ø§Øª RLS Ø¹Ù†Ø¯ Ù†Ø³Ø¨ØªÙ‡ Ù„Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø§Ù„Ù…Ø³Ø¬Ù„ Ø¨Ù…ÙˆØ§ÙÙ‚ØªÙ‡.' });
     });
 
     const existingVolKeys = new Set(
@@ -1157,29 +1157,29 @@
       const key = `${name}|${region}|${type}`;
 
       if (!name || !region || !type || !avail) {
-        items.push({ kind: 'متطوع', title: name || v.id || 'بدون اسم', category: 'invalid', statusLabel: 'غير صالح', reason: 'حقول مطلوبة ناقصة.' });
+        items.push({ kind: 'Ù…ØªØ·ÙˆØ¹', title: name || v.id || 'Ø¨Ø¯ÙˆÙ† Ø§Ø³Ù…', category: 'invalid', statusLabel: 'ØºÙŠØ± ØµØ§Ù„Ø­', reason: 'Ø­Ù‚ÙˆÙ„ Ù…Ø·Ù„ÙˆØ¨Ø© Ù†Ø§Ù‚ØµØ©.' });
         return;
       }
       if (existingVolKeys.has(key) || seenVolKeys.has(key)) {
-        items.push({ kind: 'متطوع', title: name, category: 'invalid', statusLabel: 'مكرر', reason: 'مطابق لسجل متطوع موجود مسبقًا.' });
+        items.push({ kind: 'Ù…ØªØ·ÙˆØ¹', title: name, category: 'invalid', statusLabel: 'Ù…ÙƒØ±Ø±', reason: 'Ù…Ø·Ø§Ø¨Ù‚ Ù„Ø³Ø¬Ù„ Ù…ØªØ·ÙˆØ¹ Ù…ÙˆØ¬ÙˆØ¯ Ù…Ø³Ø¨Ù‚Ù‹Ø§.' });
         return;
       }
       seenVolKeys.add(key);
 
       if (!v.isUserCreated || String(v.id || '').startsWith('vol_demo_')) {
-        items.push({ kind: 'متطوع', title: name, category: 'excluded', statusLabel: 'مستبعد (تجريبي)', reason: 'سجل تجريبي (isUserCreated=false) مستبعد حسب السياسة المعتمدة.' });
+        items.push({ kind: 'Ù…ØªØ·ÙˆØ¹', title: name, category: 'excluded', statusLabel: 'Ù…Ø³ØªØ¨Ø¹Ø¯ (ØªØ¬Ø±ÙŠØ¨ÙŠ)', reason: 'Ø³Ø¬Ù„ ØªØ¬Ø±ÙŠØ¨ÙŠ (isUserCreated=false) Ù…Ø³ØªØ¨Ø¹Ø¯ Ø­Ø³Ø¨ Ø§Ù„Ø³ÙŠØ§Ø³Ø© Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø©.' });
         return;
       }
-      items.push({ kind: 'متطوع', title: name, category: 'ready', statusLabel: 'جاهز للترحيل', reason: 'مستوفٍ لشروط جدول volunteers.' });
+      items.push({ kind: 'Ù…ØªØ·ÙˆØ¹', title: name, category: 'ready', statusLabel: 'Ø¬Ø§Ù‡Ø² Ù„Ù„ØªØ±Ø­ÙŠÙ„', reason: 'Ù…Ø³ØªÙˆÙÙ Ù„Ø´Ø±ÙˆØ· Ø¬Ø¯ÙˆÙ„ volunteers.' });
     });
 
     legacy.volunteerTasks.forEach((t) => {
       items.push({
-        kind: 'مهمة تطوعية',
-        title: String(t.title || t.id || 'مهمة'),
+        kind: 'Ù…Ù‡Ù…Ø© ØªØ·ÙˆØ¹ÙŠØ©',
+        title: String(t.title || t.id || 'Ù…Ù‡Ù…Ø©'),
         category: 'excluded',
-        statusLabel: 'مستبعد (تجريبي)',
-        reason: 'مستبعد: بيانات تجريبية ولا يوجد جدول volunteer_tasks مقابل في قاعدة البيانات.'
+        statusLabel: 'Ù…Ø³ØªØ¨Ø¹Ø¯ (ØªØ¬Ø±ÙŠØ¨ÙŠ)',
+        reason: 'Ù…Ø³ØªØ¨Ø¹Ø¯: Ø¨ÙŠØ§Ù†Ø§Øª ØªØ¬Ø±ÙŠØ¨ÙŠØ© ÙˆÙ„Ø§ ÙŠÙˆØ¬Ø¯ Ø¬Ø¯ÙˆÙ„ volunteer_tasks Ù…Ù‚Ø§Ø¨Ù„ ÙÙŠ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª.'
       });
     });
 
@@ -1206,7 +1206,7 @@
     box.hidden = false;
 
     if (!summary.hasData || summary.total === 0) {
-      box.innerHTML = '<div class="empty-state">لا توجد بيانات قديمة في LocalStorage حاليًا؛ الترحيل غير مطلوب.</div>';
+      box.innerHTML = '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª Ù‚Ø¯ÙŠÙ…Ø© ÙÙŠ LocalStorage Ø­Ø§Ù„ÙŠÙ‹Ø§Ø› Ø§Ù„ØªØ±Ø­ÙŠÙ„ ØºÙŠØ± Ù…Ø·Ù„ÙˆØ¨.</div>';
       return;
     }
 
@@ -1218,17 +1218,17 @@
     };
 
     const migrationNotice = summary.ready === 0 && summary.needsReview === 0
-      ? '<div class="info-banner" style="margin-top:0; margin-bottom:12px;"><span>لا توجد أي سجلات خاصة (<code>isUserCreated: true</code>) قابلة للترحيل؛ <strong>الترحيل غير مطلوب حاليًا</strong>.</span></div>'
+      ? '<div class="info-banner" style="margin-top:0; margin-bottom:12px;"><span>Ù„Ø§ ØªÙˆØ¬Ø¯ Ø£ÙŠ Ø³Ø¬Ù„Ø§Øª Ø®Ø§ØµØ© (<code>isUserCreated: true</code>) Ù‚Ø§Ø¨Ù„Ø© Ù„Ù„ØªØ±Ø­ÙŠÙ„Ø› <strong>Ø§Ù„ØªØ±Ø­ÙŠÙ„ ØºÙŠØ± Ù…Ø·Ù„ÙˆØ¨ Ø­Ø§Ù„ÙŠÙ‹Ø§</strong>.</span></div>'
       : '';
 
     box.innerHTML = `
       ${migrationNotice}
       <div class="migration-summary-grid">
-        <div class="migration-stat"><strong>${summary.total}</strong><span>إجمالي السجلات</span></div>
-        <div class="migration-stat is-ready"><strong>${summary.ready}</strong><span>جاهزة للترحيل</span></div>
-        <div class="migration-stat is-review"><strong>${summary.needsReview}</strong><span>تحتاج مراجعة</span></div>
-        <div class="migration-stat"><strong>${summary.excluded}</strong><span>مستبعدة (تجريبية)</span></div>
-        <div class="migration-stat is-invalid"><strong>${summary.duplicateOrInvalid}</strong><span>مكررة / غير صالحة</span></div>
+        <div class="migration-stat"><strong>${summary.total}</strong><span>Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø³Ø¬Ù„Ø§Øª</span></div>
+        <div class="migration-stat is-ready"><strong>${summary.ready}</strong><span>Ø¬Ø§Ù‡Ø²Ø© Ù„Ù„ØªØ±Ø­ÙŠÙ„</span></div>
+        <div class="migration-stat is-review"><strong>${summary.needsReview}</strong><span>ØªØ­ØªØ§Ø¬ Ù…Ø±Ø§Ø¬Ø¹Ø©</span></div>
+        <div class="migration-stat"><strong>${summary.excluded}</strong><span>Ù…Ø³ØªØ¨Ø¹Ø¯Ø© (ØªØ¬Ø±ÙŠØ¨ÙŠØ©)</span></div>
+        <div class="migration-stat is-invalid"><strong>${summary.duplicateOrInvalid}</strong><span>Ù…ÙƒØ±Ø±Ø© / ØºÙŠØ± ØµØ§Ù„Ø­Ø©</span></div>
       </div>
       <div class="migration-list">
         ${summary.items
@@ -1248,7 +1248,7 @@
     `;
   }
 
-  // إشعارات المستخدم
+  // Ø¥Ø´Ø¹Ø§Ø±Ø§Øª Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…
   function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
@@ -1262,14 +1262,14 @@
 
   const HASHABLE_VIEWS = new Set(['home', 'donations', 'my-requests', 'volunteers', 'account', 'messages', 'admin']);
 
-  // التنقل بين الصفحات
+  // Ø§Ù„ØªÙ†Ù‚Ù„ Ø¨ÙŠÙ† Ø§Ù„ØµÙØ­Ø§Øª
   function navigateTo(viewName, options = {}) {
     if (viewName === 'messages' && !authState.user) {
-      showToast('يرجى تسجيل الدخول أولًا لعرض الإشعارات والمحادثات.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ø¹Ø±Ø¶ Ø§Ù„Ø¥Ø´Ø¹Ø§Ø±Ø§Øª ÙˆØ§Ù„Ù…Ø­Ø§Ø¯Ø«Ø§Øª.', 'error');
       viewName = 'account';
     }
     if (viewName === 'admin' && !isAdmin()) {
-      showToast('عذرًا، لوحة الإدارة مخصصة لمدير النظام فقط.', 'error');
+      showToast('Ø¹Ø°Ø±Ù‹Ø§ØŒ Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø© Ù…Ø®ØµØµØ© Ù„Ù…Ø¯ÙŠØ± Ø§Ù„Ù†Ø¸Ø§Ù… ÙÙ‚Ø·.', 'error');
       viewName = authState.user ? 'home' : 'account';
     }
 
@@ -1296,7 +1296,7 @@
     }
   }
 
-  // تعبئة قوائم المحافظات والمديريات مع دعم البحث الفوري داخل القوائم
+  // ØªØ¹Ø¨Ø¦Ø© Ù‚ÙˆØ§Ø¦Ù… Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø§Øª ÙˆØ§Ù„Ù…Ø¯ÙŠØ±ÙŠØ§Øª Ù…Ø¹ Ø¯Ø¹Ù… Ø§Ù„Ø¨Ø­Ø« Ø§Ù„ÙÙˆØ±ÙŠ Ø¯Ø§Ø®Ù„ Ø§Ù„Ù‚ÙˆØ§Ø¦Ù…
   function resetSelectSearch(selectEl) {
     if (!selectEl || !selectEl._searchInput) return;
     selectEl._searchInput.value = '';
@@ -1305,7 +1305,7 @@
     });
   }
 
-  function enhanceSearchableSelect(selectEl, searchPlaceholder = 'ابحث بالاسم...') {
+  function enhanceSearchableSelect(selectEl, searchPlaceholder = 'Ø§Ø¨Ø­Ø« Ø¨Ø§Ù„Ø§Ø³Ù…...') {
     if (!selectEl || selectEl.dataset.searchEnhanced === '1') return;
     selectEl.dataset.searchEnhanced = '1';
 
@@ -1342,7 +1342,7 @@
         }
       });
 
-      // إذا كان الخيار المحدد حاليًا مخفيًا ووجدت نتيجة مطابقة، حدّد أول نتيجة تلقائيًا وأطلق change
+      // Ø¥Ø°Ø§ ÙƒØ§Ù† Ø§Ù„Ø®ÙŠØ§Ø± Ø§Ù„Ù…Ø­Ø¯Ø¯ Ø­Ø§Ù„ÙŠÙ‹Ø§ Ù…Ø®ÙÙŠÙ‹Ø§ ÙˆÙˆØ¬Ø¯Øª Ù†ØªÙŠØ¬Ø© Ù…Ø·Ø§Ø¨Ù‚Ø©ØŒ Ø­Ø¯Ù‘Ø¯ Ø£ÙˆÙ„ Ù†ØªÙŠØ¬Ø© ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§ ÙˆØ£Ø·Ù„Ù‚ change
       const selectedOpt = selectEl.options[selectEl.selectedIndex];
       if (q && selectedOpt && selectedOpt.hidden && firstMatchValue !== null) {
         selectEl.value = firstMatchValue;
@@ -1355,8 +1355,8 @@
     if (!selectEl) return;
     const current = selectEl.value;
     selectEl.innerHTML = includeAll
-      ? '<option value="all">كل المحافظات (22 محافظة)</option>'
-      : '<option value="">اختر المحافظة</option>';
+      ? '<option value="all">ÙƒÙ„ Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø§Øª (22 Ù…Ø­Ø§ÙØ¸Ø©)</option>'
+      : '<option value="">Ø§Ø®ØªØ± Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©</option>';
 
     Object.keys(YEMEN_LOCATIONS).forEach((gov) => {
       const opt = document.createElement('option');
@@ -1368,15 +1368,15 @@
     if (current && [...selectEl.options].some((o) => o.value === current)) {
       selectEl.value = current;
     }
-    enhanceSearchableSelect(selectEl, 'ابحث عن المحافظة...');
+    enhanceSearchableSelect(selectEl, 'Ø§Ø¨Ø­Ø« Ø¹Ù† Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©...');
     resetSelectSearch(selectEl);
   }
 
   function populateDistricts(govValue, districtSelectEl, includeAll = false) {
     if (!districtSelectEl) return;
     districtSelectEl.innerHTML = includeAll
-      ? '<option value="all">كل المديريات</option>'
-      : '<option value="">اختر المديرية</option>';
+      ? '<option value="all">ÙƒÙ„ Ø§Ù„Ù…Ø¯ÙŠØ±ÙŠØ§Øª</option>'
+      : '<option value="">Ø§Ø®ØªØ± Ø§Ù„Ù…Ø¯ÙŠØ±ÙŠØ©</option>';
 
     if (govValue && govValue !== 'all' && YEMEN_LOCATIONS[govValue]) {
       YEMEN_LOCATIONS[govValue].forEach((dist) => {
@@ -1386,11 +1386,11 @@
         districtSelectEl.appendChild(opt);
       });
     }
-    enhanceSearchableSelect(districtSelectEl, 'ابحث عن المديرية...');
+    enhanceSearchableSelect(districtSelectEl, 'Ø§Ø¨Ø­Ø« Ø¹Ù† Ø§Ù„Ù…Ø¯ÙŠØ±ÙŠØ©...');
     resetSelectSearch(districtSelectEl);
   }
 
-  // حساب الكمية المتاحة والتحقق من الصلاحية
+  // Ø­Ø³Ø§Ø¨ Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…ØªØ§Ø­Ø© ÙˆØ§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„ØµÙ„Ø§Ø­ÙŠØ©
   function isDonationExpired(d) {
     if (!d.expiryDate) return false;
     return d.expiryDate < todayStr();
@@ -1404,7 +1404,7 @@
     return !d.hidden && !isDonationExpired(d) && getAvailableDonationQuantity(d) > 0;
   }
 
-  // الفلترة والبحث الفعلي
+  // Ø§Ù„ÙÙ„ØªØ±Ø© ÙˆØ§Ù„Ø¨Ø­Ø« Ø§Ù„ÙØ¹Ù„ÙŠ
   function matchesFilter(item, textFields) {
     if (item.hidden) return false;
     if (filters.category !== 'all' && item.type !== filters.category) return false;
@@ -1446,20 +1446,20 @@
     renderDonationsPage();
   }
 
-  // نظام المطابقة بين التبرعات والاحتياجات (دون حجز تلقائي)
+  // Ù†Ø¸Ø§Ù… Ø§Ù„Ù…Ø·Ø§Ø¨Ù‚Ø© Ø¨ÙŠÙ† Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª ÙˆØ§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª (Ø¯ÙˆÙ† Ø­Ø¬Ø² ØªÙ„Ù‚Ø§Ø¦ÙŠ)
   function findMatchingDonationsForNeed(need) {
     const remainingNeed = Math.max(0, Number(need.quantity) - Number(need.fulfilledQuantity || 0));
-    if (need.hidden || need.status === 'اكتملت الحاجة' || remainingNeed <= 0) return [];
+    if (need.hidden || need.status === 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©' || remainingNeed <= 0) return [];
 
     const eligibleDonations = state.donations.filter(isDonationEligibleForMatching);
 
-    // 1. تطابق النوع + المحافظة + المنطقة أولاً
+    // 1. ØªØ·Ø§Ø¨Ù‚ Ø§Ù„Ù†ÙˆØ¹ + Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø© + Ø§Ù„Ù…Ù†Ø·Ù‚Ø© Ø£ÙˆÙ„Ø§Ù‹
     const exactDistrict = eligibleDonations.filter(
       (d) => d.type === need.type && d.governorate === need.governorate && d.district === need.district
     );
     if (exactDistrict.length > 0) return exactDistrict;
 
-    // 2. تطابق النوع + المحافظة
+    // 2. ØªØ·Ø§Ø¨Ù‚ Ø§Ù„Ù†ÙˆØ¹ + Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©
     return eligibleDonations.filter(
       (d) => d.type === need.type && d.governorate === need.governorate
     );
@@ -1484,8 +1484,8 @@
     return matches;
   }
 
-  // ضغط وتصغير الصور تلقائيًا قبل الرفع مع دعم صيغة WebP والحفاظ على نسبة الأبعاد
-  const IMAGE_TARGET_MAX_BYTES = 350 * 1024; // 350 كيلوبايت حد آمن ومناسب لـ Supabase
+  // Ø¶ØºØ· ÙˆØªØµØºÙŠØ± Ø§Ù„ØµÙˆØ± ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§ Ù‚Ø¨Ù„ Ø§Ù„Ø±ÙØ¹ Ù…Ø¹ Ø¯Ø¹Ù… ØµÙŠØºØ© WebP ÙˆØ§Ù„Ø­ÙØ§Ø¸ Ø¹Ù„Ù‰ Ù†Ø³Ø¨Ø© Ø§Ù„Ø£Ø¨Ø¹Ø§Ø¯
+  const IMAGE_TARGET_MAX_BYTES = 350 * 1024; // 350 ÙƒÙŠÙ„ÙˆØ¨Ø§ÙŠØª Ø­Ø¯ Ø¢Ù…Ù† ÙˆÙ…Ù†Ø§Ø³Ø¨ Ù„Ù€ Supabase
   const IMAGE_MAX_DIMENSION = 1280;
 
   function formatBytesLabel(bytes) {
@@ -1514,7 +1514,7 @@
     return new Promise((resolve, reject) => {
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       if (!allowedTypes.includes(file.type)) {
-        reject(new Error('صيغة الصورة غير مدعومة، يرجى اختيار صورة JPG أو PNG أو WebP أو GIF.'));
+        reject(new Error('ØµÙŠØºØ© Ø§Ù„ØµÙˆØ±Ø© ØºÙŠØ± Ù…Ø¯Ø¹ÙˆÙ…Ø©ØŒ ÙŠØ±Ø¬Ù‰ Ø§Ø®ØªÙŠØ§Ø± ØµÙˆØ±Ø© JPG Ø£Ùˆ PNG Ø£Ùˆ WebP Ø£Ùˆ GIF.'));
         return;
       }
 
@@ -1536,7 +1536,7 @@
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
           if (!ctx) {
-            reject(new Error('تعذر تهيئة أداة معالجة الصور في المتصفح.'));
+            reject(new Error('ØªØ¹Ø°Ø± ØªÙ‡ÙŠØ¦Ø© Ø£Ø¯Ø§Ø© Ù…Ø¹Ø§Ù„Ø¬Ø© Ø§Ù„ØµÙˆØ± ÙÙŠ Ø§Ù„Ù…ØªØµÙØ­.'));
             return;
           }
 
@@ -1572,7 +1572,7 @@
               }
             }
 
-            // تقليل الأبعاد تدريجيًا مع الحفاظ على نسبة الأبعاد إذا بقيت الصورة أكبر من الحد
+            // ØªÙ‚Ù„ÙŠÙ„ Ø§Ù„Ø£Ø¨Ø¹Ø§Ø¯ ØªØ¯Ø±ÙŠØ¬ÙŠÙ‹Ø§ Ù…Ø¹ Ø§Ù„Ø­ÙØ§Ø¸ Ø¹Ù„Ù‰ Ù†Ø³Ø¨Ø© Ø§Ù„Ø£Ø¨Ø¹Ø§Ø¯ Ø¥Ø°Ø§ Ø¨Ù‚ÙŠØª Ø§Ù„ØµÙˆØ±Ø© Ø£ÙƒØ¨Ø± Ù…Ù† Ø§Ù„Ø­Ø¯
             targetW = Math.max(320, Math.round(targetW * 0.75));
             targetH = Math.max(240, Math.round(targetH * 0.75));
           }
@@ -1586,12 +1586,12 @@
             format: formatLabel
           });
         } catch (err) {
-          reject(new Error('تعذر ضغط الصورة المختارة.'));
+          reject(new Error('ØªØ¹Ø°Ø± Ø¶ØºØ· Ø§Ù„ØµÙˆØ±Ø© Ø§Ù„Ù…Ø®ØªØ§Ø±Ø©.'));
         }
       };
       img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
-        reject(new Error('تعذر قراءة الصورة المختارة.'));
+        reject(new Error('ØªØ¹Ø°Ø± Ù‚Ø±Ø§Ø¡Ø© Ø§Ù„ØµÙˆØ±Ø© Ø§Ù„Ù…Ø®ØªØ§Ø±Ø©.'));
       };
       img.src = objectUrl;
     });
@@ -1613,10 +1613,10 @@
     statusEl.hidden = false;
     statusEl.className = 'image-prep-status';
     statusEl.innerHTML = `
-      <img class="image-prep-thumb" src="${escapeHtml(info.dataUrl)}" alt="معاينة الصورة المضغوطة" />
+      <img class="image-prep-thumb" src="${escapeHtml(info.dataUrl)}" alt="Ù…Ø¹Ø§ÙŠÙ†Ø© Ø§Ù„ØµÙˆØ±Ø© Ø§Ù„Ù…Ø¶ØºÙˆØ·Ø©" />
       <div>
-        <strong>✓ تم تجهيز الصورة بنجاح (${escapeHtml(info.format)} • ${info.width}×${info.height})</strong>
-        <div>الحجم: ${escapeHtml(formatBytesLabel(info.originalSize))} ← <strong>${escapeHtml(formatBytesLabel(info.finalSize))}</strong></div>
+        <strong>âœ“ ØªÙ… ØªØ¬Ù‡ÙŠØ² Ø§Ù„ØµÙˆØ±Ø© Ø¨Ù†Ø¬Ø§Ø­ (${escapeHtml(info.format)} â€¢ ${info.width}Ã—${info.height})</strong>
+        <div>Ø§Ù„Ø­Ø¬Ù…: ${escapeHtml(formatBytesLabel(info.originalSize))} â† <strong>${escapeHtml(formatBytesLabel(info.finalSize))}</strong></div>
       </div>
     `;
   }
@@ -1657,27 +1657,27 @@
       if (statusEl) {
         statusEl.hidden = false;
         statusEl.className = 'image-prep-status';
-        statusEl.textContent = 'جارٍ فحص الصورة وضغطها تلقائيًا...';
+        statusEl.textContent = 'Ø¬Ø§Ø±Ù ÙØ­Øµ Ø§Ù„ØµÙˆØ±Ø© ÙˆØ¶ØºØ·Ù‡Ø§ ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§...';
       }
       try {
         await readOptionalImage(inputEl, statusEl);
-        showToast('تم تجهيز وضغط الصورة بنجاح.', 'success');
+        showToast('ØªÙ… ØªØ¬Ù‡ÙŠØ² ÙˆØ¶ØºØ· Ø§Ù„ØµÙˆØ±Ø© Ø¨Ù†Ø¬Ø§Ø­.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
     });
   }
 
-  // شارة الحالة للطلب
+  // Ø´Ø§Ø±Ø© Ø§Ù„Ø­Ø§Ù„Ø© Ù„Ù„Ø·Ù„Ø¨
   function getStatusBadgeClass(status) {
     switch (status) {
-      case 'اكتملت الحاجة':
+      case 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©':
         return 'badge-primary';
-      case 'جارٍ التنسيق':
-      case 'اكتمل جزئيًا':
-      case 'جارٍ توفير المساعدة':
+      case 'Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚':
+      case 'Ø§ÙƒØªÙ…Ù„ Ø¬Ø²Ø¦ÙŠÙ‹Ø§':
+      case 'Ø¬Ø§Ø±Ù ØªÙˆÙÙŠØ± Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©':
         return 'badge-secondary';
-      case 'معتمد':
+      case 'Ù…Ø¹ØªÙ…Ø¯':
         return 'badge-primary';
       default:
         return 'badge-warning';
@@ -1685,36 +1685,36 @@
   }
 
   function getUrgencyBadgeClass(urgency) {
-    if (urgency === 'عاجل جدًا') return 'badge-danger';
-    if (urgency === 'عاجل') return 'badge-warning';
+    if (urgency === 'Ø¹Ø§Ø¬Ù„ Ø¬Ø¯Ù‹Ø§') return 'badge-danger';
+    if (urgency === 'Ø¹Ø§Ø¬Ù„') return 'badge-warning';
     return 'badge-neutral';
   }
 
-  // بناء بطاقة مطابقة (وجدنا تبرعًا قد يناسب احتياجك)
+  // Ø¨Ù†Ø§Ø¡ Ø¨Ø·Ø§Ù‚Ø© Ù…Ø·Ø§Ø¨Ù‚Ø© (ÙˆØ¬Ø¯Ù†Ø§ ØªØ¨Ø±Ø¹Ù‹Ø§ Ù‚Ø¯ ÙŠÙ†Ø§Ø³Ø¨ Ø§Ø­ØªÙŠØ§Ø¬Ùƒ)
   function renderMatchCard(match) {
     const { need, donation } = match;
     const avail = getAvailableDonationQuantity(donation);
     return `
       <article class="card match-card">
-        <div class="match-card-header">✨ وجدنا تبرعًا قد يناسب احتياجك</div>
+        <div class="match-card-header">âœ¨ ÙˆØ¬Ø¯Ù†Ø§ ØªØ¨Ø±Ø¹Ù‹Ø§ Ù‚Ø¯ ÙŠÙ†Ø§Ø³Ø¨ Ø§Ø­ØªÙŠØ§Ø¬Ùƒ</div>
         <div class="card-top">
           <span class="badge badge-primary">${escapeHtml(donation.type)}</span>
-          <span class="badge badge-neutral">المتاح: ${avail}</span>
+          <span class="badge badge-neutral">Ø§Ù„Ù…ØªØ§Ø­: ${avail}</span>
         </div>
         <h3 class="card-title">${escapeHtml(donation.title)}</h3>
         <div class="card-meta">
-          <span>📍 ${escapeHtml(donation.governorate)} - ${escapeHtml(donation.district)}</span>
-          <span>🎯 يناسب: ${escapeHtml(need.title || need.type)}</span>
+          <span>ðŸ“ ${escapeHtml(donation.governorate)} - ${escapeHtml(donation.district)}</span>
+          <span>ðŸŽ¯ ÙŠÙ†Ø§Ø³Ø¨: ${escapeHtml(need.title || need.type)}</span>
         </div>
         <div class="card-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-view-donation="${escapeHtml(donation.id)}">عرض التبرع</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-help-interest="${escapeHtml(donation.id)}">أرغب في المساعدة</button>
+          <button type="button" class="btn btn-primary btn-sm" data-view-donation="${escapeHtml(donation.id)}">Ø¹Ø±Ø¶ Ø§Ù„ØªØ¨Ø±Ø¹</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-help-interest="${escapeHtml(donation.id)}">Ø£Ø±ØºØ¨ ÙÙŠ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©</button>
         </div>
       </article>
     `;
   }
 
-  // بناء بطاقة تبرع
+  // Ø¨Ù†Ø§Ø¡ Ø¨Ø·Ø§Ù‚Ø© ØªØ¨Ø±Ø¹
   function renderDonationCard(d, showOwnerControls = false) {
     const safeImg = sanitizeImageUrl(d.image);
     const imgHtml = safeImg
@@ -1726,39 +1726,39 @@
 
     let helpActionHtml = '';
     if (expired) {
-      helpActionHtml = '<span class="badge badge-danger">منتهي العرض</span>';
+      helpActionHtml = '<span class="badge badge-danger">Ù…Ù†ØªÙ‡ÙŠ Ø§Ù„Ø¹Ø±Ø¶</span>';
     } else if (d.deliveryConfirmed) {
-      helpActionHtml = '<span class="badge badge-primary">تم تأكيد التسليم ✓</span>';
+      helpActionHtml = '<span class="badge badge-primary">ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ… âœ“</span>';
     } else if (d.interestStatus === 'coordinating') {
       helpActionHtml = `
-        <span class="badge badge-secondary">جارٍ التنسيق (محجوز: ${Number(d.reservedByUser)})</span>
-        <button type="button" class="btn btn-primary btn-sm" data-confirm-delivery="${escapeHtml(d.id)}">تأكيد التسليم</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-cancel-interest="${escapeHtml(d.id)}">إلغاء الاهتمام</button>
+        <span class="badge badge-secondary">Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚ (Ù…Ø­Ø¬ÙˆØ²: ${Number(d.reservedByUser)})</span>
+        <button type="button" class="btn btn-primary btn-sm" data-confirm-delivery="${escapeHtml(d.id)}">ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ…</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-cancel-interest="${escapeHtml(d.id)}">Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…</button>
       `;
     } else if (d.interestStatus === 'interested') {
       helpActionHtml = `
-        <button type="button" class="btn btn-secondary btn-sm" data-view-donation="${escapeHtml(d.id)}">تأكيد المساعدة</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-cancel-interest="${escapeHtml(d.id)}">إلغاء الاهتمام</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-view-donation="${escapeHtml(d.id)}">ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-cancel-interest="${escapeHtml(d.id)}">Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…</button>
       `;
     } else if (availableQty > 0) {
-      helpActionHtml = `<button type="button" class="btn btn-secondary btn-sm" data-help-interest="${escapeHtml(d.id)}">أرغب في المساعدة</button>`;
+      helpActionHtml = `<button type="button" class="btn btn-secondary btn-sm" data-help-interest="${escapeHtml(d.id)}">Ø£Ø±ØºØ¨ ÙÙŠ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©</button>`;
     } else {
-      helpActionHtml = '<span class="badge badge-neutral">محجوز بالكامل</span>';
+      helpActionHtml = '<span class="badge badge-neutral">Ù…Ø­Ø¬ÙˆØ² Ø¨Ø§Ù„ÙƒØ§Ù…Ù„</span>';
     }
 
     const ownerButtons = showOwnerControls
       ? `
-        <button type="button" class="btn btn-ghost btn-sm" data-edit-donation="${escapeHtml(d.id)}">تعديل</button>
-        <button type="button" class="btn btn-danger btn-sm" data-delete-donation="${escapeHtml(d.id)}">حذف</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-edit-donation="${escapeHtml(d.id)}">ØªØ¹Ø¯ÙŠÙ„</button>
+        <button type="button" class="btn btn-danger btn-sm" data-delete-donation="${escapeHtml(d.id)}">Ø­Ø°Ù</button>
       `
       : '';
 
     const reportBtn = !d.isUserCreated
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="donation" data-report-id="${escapeHtml(d.id)}" data-report-label="${escapeHtml(d.title)}">إبلاغ</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="donation" data-report-id="${escapeHtml(d.id)}" data-report-label="${escapeHtml(d.title)}">Ø¥Ø¨Ù„Ø§Øº</button>`
       : '';
 
     const chatBtn = ['interested', 'coordinating', 'delivered'].includes(d.interestStatus)
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-open-donation-chat="${escapeHtml(d.id)}">مراسلة المتبرع</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm" data-open-donation-chat="${escapeHtml(d.id)}">Ù…Ø±Ø§Ø³Ù„Ø© Ø§Ù„Ù…ØªØ¨Ø±Ø¹</button>`
       : '';
 
     return `
@@ -1766,18 +1766,18 @@
         ${imgHtml}
         <div class="card-top">
           <span class="badge badge-primary">${escapeHtml(d.type)}</span>
-          <span class="badge badge-neutral">المتاح: ${availableQty} من ${Number(d.quantity)}</span>
-          ${showOwnerControls && d.hidden ? '<span class="badge badge-danger">مخفي من الإدارة</span>' : ''}
+          <span class="badge badge-neutral">Ø§Ù„Ù…ØªØ§Ø­: ${availableQty} Ù…Ù† ${Number(d.quantity)}</span>
+          ${showOwnerControls && d.hidden ? '<span class="badge badge-danger">Ù…Ø®ÙÙŠ Ù…Ù† Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©</span>' : ''}
         </div>
         <h3 class="card-title">${escapeHtml(d.title)}</h3>
         <p class="card-desc">${escapeHtml(d.description)}</p>
         <div class="card-meta">
-          <span>📍 ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
-          <span>🚚 ${escapeHtml(d.deliveryMethod)}</span>
-          <span>📅 ينتهي: ${escapeHtml(d.expiryDate)}</span>
+          <span>ðŸ“ ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
+          <span>ðŸšš ${escapeHtml(d.deliveryMethod)}</span>
+          <span>ðŸ“… ÙŠÙ†ØªÙ‡ÙŠ: ${escapeHtml(d.expiryDate)}</span>
         </div>
         <div class="card-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-view-donation="${escapeHtml(d.id)}">عرض التبرع</button>
+          <button type="button" class="btn btn-primary btn-sm" data-view-donation="${escapeHtml(d.id)}">Ø¹Ø±Ø¶ Ø§Ù„ØªØ¨Ø±Ø¹</button>
           ${helpActionHtml}
           ${chatBtn}
           ${ownerButtons}
@@ -1787,16 +1787,16 @@
     `;
   }
 
-  // بناء بطاقة احتياج (مع حفظ الكرامة وعدم عرض أي بيانات شخصية)
+  // Ø¨Ù†Ø§Ø¡ Ø¨Ø·Ø§Ù‚Ø© Ø§Ø­ØªÙŠØ§Ø¬ (Ù…Ø¹ Ø­ÙØ¸ Ø§Ù„ÙƒØ±Ø§Ù…Ø© ÙˆØ¹Ø¯Ù… Ø¹Ø±Ø¶ Ø£ÙŠ Ø¨ÙŠØ§Ù†Ø§Øª Ø´Ø®ØµÙŠØ©)
   function renderNeedCard(n, showOwnerControls = false) {
     const safeImg = sanitizeImageUrl(n.image);
     const imgHtml = safeImg
-      ? `<img class="card-image" loading="lazy" src="${escapeHtml(safeImg)}" alt="صورة توضيحية للاحتياج" />`
+      ? `<img class="card-image" loading="lazy" src="${escapeHtml(safeImg)}" alt="ØµÙˆØ±Ø© ØªÙˆØ¶ÙŠØ­ÙŠØ© Ù„Ù„Ø§Ø­ØªÙŠØ§Ø¬" />`
       : '';
 
     const matches = findMatchingDonationsForNeed(n);
     const matchHtml = matches.length > 0
-      ? `<div class="badge badge-primary">✨ وجدنا تبرعًا قد يناسب احتياجك (${matches.length})</div>`
+      ? `<div class="badge badge-primary">âœ¨ ÙˆØ¬Ø¯Ù†Ø§ ØªØ¨Ø±Ø¹Ù‹Ø§ Ù‚Ø¯ ÙŠÙ†Ø§Ø³Ø¨ Ø§Ø­ØªÙŠØ§Ø¬Ùƒ (${matches.length})</div>`
       : '';
 
     const remaining = Math.max(0, Number(n.quantity) - Number(n.fulfilledQuantity));
@@ -1805,13 +1805,13 @@
     const progressHtml = n.allowPartial
       ? `
         <div class="partial-stats">
-          <div><small>المطلوبة</small><strong>${Number(n.quantity)}</strong></div>
-          <div><small>تم توفيرها</small><strong>${Number(n.fulfilledQuantity)}</strong></div>
-          <div><small>المتبقية</small><strong>${remaining}</strong></div>
+          <div><small>Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø©</small><strong>${Number(n.quantity)}</strong></div>
+          <div><small>ØªÙ… ØªÙˆÙÙŠØ±Ù‡Ø§</small><strong>${Number(n.fulfilledQuantity)}</strong></div>
+          <div><small>Ø§Ù„Ù…ØªØ¨Ù‚ÙŠØ©</small><strong>${remaining}</strong></div>
         </div>
         <div class="progress-wrap">
           <div class="progress-head">
-            <span>نسبة اكتمال الحاجة</span>
+            <span>Ù†Ø³Ø¨Ø© Ø§ÙƒØªÙ…Ø§Ù„ Ø§Ù„Ø­Ø§Ø¬Ø©</span>
             <span>${pct}%</span>
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -1819,25 +1819,25 @@
       `
       : '';
 
-    const canContribute = n.allowPartial && n.status !== 'اكتملت الحاجة' && remaining > 0;
+    const canContribute = n.allowPartial && n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©' && remaining > 0;
     const contributeBtn = canContribute
       ? `
         <div class="partial-contribute-row">
-          <input type="number" class="partial-qty-input" id="contrib-qty-${escapeHtml(n.id)}" min="1" max="${remaining}" value="1" aria-label="كمية المساهمة" />
-          <button type="button" class="btn btn-secondary btn-sm" data-contribute-need="${escapeHtml(n.id)}">ساهم في الإكمال</button>
+          <input type="number" class="partial-qty-input" id="contrib-qty-${escapeHtml(n.id)}" min="1" max="${remaining}" value="1" aria-label="ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø³Ø§Ù‡Ù…Ø©" />
+          <button type="button" class="btn btn-secondary btn-sm" data-contribute-need="${escapeHtml(n.id)}">Ø³Ø§Ù‡Ù… ÙÙŠ Ø§Ù„Ø¥ÙƒÙ…Ø§Ù„</button>
         </div>
       `
       : '';
 
     const ownerButtons = showOwnerControls
       ? `
-        <button type="button" class="btn btn-ghost btn-sm" data-edit-need="${escapeHtml(n.id)}">تعديل</button>
-        <button type="button" class="btn btn-danger btn-sm" data-delete-need="${escapeHtml(n.id)}">حذف</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-edit-need="${escapeHtml(n.id)}">ØªØ¹Ø¯ÙŠÙ„</button>
+        <button type="button" class="btn btn-danger btn-sm" data-delete-need="${escapeHtml(n.id)}">Ø­Ø°Ù</button>
       `
       : '';
 
     const reportBtn = !n.isUserCreated
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="need" data-report-id="${escapeHtml(n.id)}" data-report-label="${escapeHtml(n.title || n.type)}">إبلاغ</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="need" data-report-id="${escapeHtml(n.id)}" data-report-label="${escapeHtml(n.title || n.type)}">Ø¥Ø¨Ù„Ø§Øº</button>`
       : '';
 
     return `
@@ -1847,17 +1847,17 @@
           <span class="badge badge-secondary">${escapeHtml(n.type)}</span>
           <span class="badge ${getUrgencyBadgeClass(n.urgency)}">${escapeHtml(n.urgency)}</span>
           <span class="badge ${getStatusBadgeClass(n.status)}">${escapeHtml(n.status)}</span>
-          ${showOwnerControls && n.hidden ? '<span class="badge badge-danger">مخفي من الإدارة</span>' : ''}
+          ${showOwnerControls && n.hidden ? '<span class="badge badge-danger">Ù…Ø®ÙÙŠ Ù…Ù† Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©</span>' : ''}
         </div>
         ${matchHtml}
         <h3 class="card-title">${escapeHtml(n.title || n.type)}</h3>
         <p class="card-desc">${escapeHtml(n.description)}</p>
         ${progressHtml}
         <div class="card-meta">
-          <span>📍 ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
-          <span>📦 الكمية المطلوبة: ${Number(n.quantity)}</span>
+          <span>ðŸ“ ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
+          <span>ðŸ“¦ Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø©: ${Number(n.quantity)}</span>
         </div>
-        ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>وصف الموقع التفصيلي (خاص بك):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
+        ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>ÙˆØµÙ Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„ØªÙØµÙŠÙ„ÙŠ (Ø®Ø§Øµ Ø¨Ùƒ):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
         <div class="card-actions">
           ${contributeBtn}
           ${ownerButtons}
@@ -1867,7 +1867,7 @@
     `;
   }
 
-  // تحديث جميع الواجهات
+  // ØªØ­Ø¯ÙŠØ« Ø¬Ù…ÙŠØ¹ Ø§Ù„ÙˆØ§Ø¬Ù‡Ø§Øª
   function renderAll() {
     renderStats();
     renderHome();
@@ -1883,9 +1883,9 @@
     const visibleDonations = state.donations.filter((d) => !d.hidden).length;
     const visibleNeeds = state.needs.filter((n) => !n.hidden);
     const urgentCount = visibleNeeds.filter(
-      (n) => (n.urgency === 'عاجل جدًا' || n.urgency === 'عاجل') && n.status !== 'اكتملت الحاجة'
+      (n) => (n.urgency === 'Ø¹Ø§Ø¬Ù„ Ø¬Ø¯Ù‹Ø§' || n.urgency === 'Ø¹Ø§Ø¬Ù„') && n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©'
     ).length;
-    const completedCount = visibleNeeds.filter((n) => n.status === 'اكتملت الحاجة').length;
+    const completedCount = visibleNeeds.filter((n) => n.status === 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©').length;
     const volunteersCount = state.volunteers.length;
 
     document.getElementById('stat-donations').textContent = visibleDonations;
@@ -1915,16 +1915,16 @@
   function renderActiveFilterSummary() {
     const summaryEl = document.getElementById('active-filter-summary');
     const parts = [];
-    if (filters.search.trim()) parts.push(`البحث: "${filters.search.trim()}"`);
-    if (filters.category !== 'all') parts.push(`النوع: ${filters.category}`);
-    if (filters.governorate !== 'all') parts.push(`المحافظة: ${filters.governorate}`);
-    if (filters.district !== 'all') parts.push(`المنطقة: ${filters.district}`);
+    if (filters.search.trim()) parts.push(`Ø§Ù„Ø¨Ø­Ø«: "${filters.search.trim()}"`);
+    if (filters.category !== 'all') parts.push(`Ø§Ù„Ù†ÙˆØ¹: ${filters.category}`);
+    if (filters.governorate !== 'all') parts.push(`Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©: ${filters.governorate}`);
+    if (filters.district !== 'all') parts.push(`Ø§Ù„Ù…Ù†Ø·Ù‚Ø©: ${filters.district}`);
 
     if (parts.length > 0) {
       summaryEl.hidden = false;
       summaryEl.innerHTML = `
-        <span>الفلاتر المفعّلة: ${escapeHtml(parts.join(' • '))}</span>
-        <button type="button" class="text-link" id="clear-filters-inline">إلغاء الفلاتر وعرض الكل</button>
+        <span>Ø§Ù„ÙÙ„Ø§ØªØ± Ø§Ù„Ù…ÙØ¹Ù‘Ù„Ø©: ${escapeHtml(parts.join(' â€¢ '))}</span>
+        <button type="button" class="text-link" id="clear-filters-inline">Ø¥Ù„ØºØ§Ø¡ Ø§Ù„ÙÙ„Ø§ØªØ± ÙˆØ¹Ø±Ø¶ Ø§Ù„ÙƒÙ„</button>
       `;
       document.getElementById('clear-filters-inline').onclick = resetAllFilters;
     } else {
@@ -1933,7 +1933,7 @@
     }
   }
 
-  function renderLoadingHtml(text = 'جاري تحميل البيانات...') {
+  function renderLoadingHtml(text = 'Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª...') {
     return `<div class="loading-state"><div class="spinner" aria-hidden="true"></div><span>${escapeHtml(text)}</span></div>`;
   }
 
@@ -1953,7 +1953,7 @@
     return `
       <div class="empty-state">
         <p style="margin:0 0 10px;">${escapeHtml(message)}</p>
-        <button type="button" class="btn btn-ghost btn-sm" data-reset-filters-inline>إلغاء الفلاتر وعرض الكل</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-reset-filters-inline>Ø¥Ù„ØºØ§Ø¡ Ø§Ù„ÙÙ„Ø§ØªØ± ÙˆØ¹Ø±Ø¶ Ø§Ù„ÙƒÙ„</button>
       </div>
     `;
   }
@@ -1967,52 +1967,52 @@
     const needsGrid = document.getElementById('home-needs-grid');
 
     if (cloudMeta.isLoading && !cloudMeta.hasLoadedOnce) {
-      matchedGrid.innerHTML = renderLoadingHtml('جاري مطابقة التبرعات والاحتياجات...');
-      donationsGrid.innerHTML = renderLoadingHtml('جاري تحميل التبرعات المتاحة...');
-      sharedGrid.innerHTML = renderLoadingHtml('جاري تحميل الاحتياجات التشاركية...');
-      needsGrid.innerHTML = renderLoadingHtml('جاري تحميل الاحتياجات العاجلة...');
+      matchedGrid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ Ù…Ø·Ø§Ø¨Ù‚Ø© Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª ÙˆØ§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª...');
+      donationsGrid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª Ø§Ù„Ù…ØªØ§Ø­Ø©...');
+      sharedGrid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ø§Ù„ØªØ´Ø§Ø±ÙƒÙŠØ©...');
+      needsGrid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ø§Ù„Ø¹Ø§Ø¬Ù„Ø©...');
       return;
     }
 
-    // قسم تبرعات تناسب الاحتياجات
+    // Ù‚Ø³Ù… ØªØ¨Ø±Ø¹Ø§Øª ØªÙ†Ø§Ø³Ø¨ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª
     const allMatches = findAllMatches().filter((m) =>
       matchesFilter(m.donation, [m.donation.title, m.donation.description, m.donation.type, m.donation.governorate, m.donation.district])
     );
     matchedGrid.innerHTML = allMatches.length
       ? allMatches.slice(0, 6).map((m) => renderMatchCard(m)).join('')
-      : renderEmptyWithReset('لا توجد مطابقات متاحة ضمن الفلاتر الحالية.');
+      : renderEmptyWithReset('Ù„Ø§ ØªÙˆØ¬Ø¯ Ù…Ø·Ø§Ø¨Ù‚Ø§Øª Ù…ØªØ§Ø­Ø© Ø¶Ù…Ù† Ø§Ù„ÙÙ„Ø§ØªØ± Ø§Ù„Ø­Ø§Ù„ÙŠØ©.');
 
-    // قائمة التبرعات المتاحة
+    // Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª Ø§Ù„Ù…ØªØ§Ø­Ø©
     const filteredDonations = getFilteredDonations();
     donationsGrid.innerHTML = filteredDonations.length
       ? filteredDonations.slice(0, 6).map((d) => renderDonationCard(d)).join('')
-      : renderEmptyWithReset('لا توجد تبرعات مطابقة لخيارات البحث الحالية.');
+      : renderEmptyWithReset('Ù„Ø§ ØªÙˆØ¬Ø¯ ØªØ¨Ø±Ø¹Ø§Øª Ù…Ø·Ø§Ø¨Ù‚Ø© Ù„Ø®ÙŠØ§Ø±Ø§Øª Ø§Ù„Ø¨Ø­Ø« Ø§Ù„Ø­Ø§Ù„ÙŠØ©.');
 
-    // قسم احتياجات يمكنك المساهمة في إكمالها
+    // Ù‚Ø³Ù… Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª ÙŠÙ…ÙƒÙ†Ùƒ Ø§Ù„Ù…Ø³Ø§Ù‡Ù…Ø© ÙÙŠ Ø¥ÙƒÙ…Ø§Ù„Ù‡Ø§
     const sharedNeeds = getFilteredNeeds().filter(
-      (n) => n.allowPartial && n.status !== 'اكتملت الحاجة'
+      (n) => n.allowPartial && n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©'
     );
     sharedGrid.innerHTML = sharedNeeds.length
       ? sharedNeeds.map((n) => renderNeedCard(n)).join('')
-      : renderEmptyWithReset('لا توجد احتياجات تشاركية مفتوحة ضمن هذا التصنيف حاليًا.');
+      : renderEmptyWithReset('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª ØªØ´Ø§Ø±ÙƒÙŠØ© Ù…ÙØªÙˆØ­Ø© Ø¶Ù…Ù† Ù‡Ø°Ø§ Ø§Ù„ØªØµÙ†ÙŠÙ Ø­Ø§Ù„ÙŠÙ‹Ø§.');
 
-    // قائمة الاحتياجات العاجلة
-    const urgentNeeds = getFilteredNeeds().filter((n) => n.status !== 'اكتملت الحاجة');
+    // Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ø§Ù„Ø¹Ø§Ø¬Ù„Ø©
+    const urgentNeeds = getFilteredNeeds().filter((n) => n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©');
     needsGrid.innerHTML = urgentNeeds.length
       ? urgentNeeds.map((n) => renderNeedCard(n)).join('')
-      : renderEmptyWithReset('لا توجد احتياجات مطابقة للبحث حاليًا.');
+      : renderEmptyWithReset('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ù…Ø·Ø§Ø¨Ù‚Ø© Ù„Ù„Ø¨Ø­Ø« Ø­Ø§Ù„ÙŠÙ‹Ø§.');
   }
 
   function renderDonationsPage() {
     const grid = document.getElementById('all-donations-grid');
     if (cloudMeta.isLoading && !cloudMeta.hasLoadedOnce) {
-      grid.innerHTML = renderLoadingHtml('جاري تحميل التبرعات...');
+      grid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„ØªØ¨Ø±Ø¹Ø§Øª...');
       return;
     }
     const list = getFilteredDonations();
     grid.innerHTML = list.length
       ? list.map((d) => renderDonationCard(d)).join('')
-      : renderEmptyWithReset('لا توجد تبرعات مطابقة للفلاتر الحالية.');
+      : renderEmptyWithReset('Ù„Ø§ ØªÙˆØ¬Ø¯ ØªØ¨Ø±Ø¹Ø§Øª Ù…Ø·Ø§Ø¨Ù‚Ø© Ù„Ù„ÙÙ„Ø§ØªØ± Ø§Ù„Ø­Ø§Ù„ÙŠØ©.');
   }
 
   function renderMyRequests() {
@@ -2020,7 +2020,7 @@
     const myNeedsGrid = document.getElementById('my-needs-grid');
     if (cloudMeta.isLoading && !cloudMeta.hasLoadedOnce) {
       matchBox.innerHTML = '';
-      myNeedsGrid.innerHTML = renderLoadingHtml('جاري تحميل الطلبات والمطابقات...');
+      myNeedsGrid.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø·Ù„Ø¨Ø§Øª ÙˆØ§Ù„Ù…Ø·Ø§Ø¨Ù‚Ø§Øª...');
       return;
     }
 
@@ -2034,7 +2034,7 @@
     const visibleNeeds = state.needs.filter((n) => !n.hidden);
     myNeedsGrid.innerHTML = visibleNeeds.length
       ? visibleNeeds.map((n) => renderNeedCard(n, n.isUserCreated)).join('')
-      : '<div class="empty-state">لم يتم تسجيل أي طلبات احتياج بعد.</div>';
+      : '<div class="empty-state">Ù„Ù… ÙŠØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø£ÙŠ Ø·Ù„Ø¨Ø§Øª Ø§Ø­ØªÙŠØ§Ø¬ Ø¨Ø¹Ø¯.</div>';
   }
 
   function renderVolunteers() {
@@ -2047,23 +2047,23 @@
               <div>
                 <strong>${escapeHtml(t.title)}</strong>
                 <div class="card-meta">
-                  <span>📍 ${escapeHtml(t.region)}</span>
-                  <span>🕒 ${escapeHtml(t.time)}</span>
-                  <span>👥 ${Number(t.joinedCount)} / ${Number(t.neededCount)} متطوعين</span>
+                  <span>ðŸ“ ${escapeHtml(t.region)}</span>
+                  <span>ðŸ•’ ${escapeHtml(t.time)}</span>
+                  <span>ðŸ‘¥ ${Number(t.joinedCount)} / ${Number(t.neededCount)} Ù…ØªØ·ÙˆØ¹ÙŠÙ†</span>
                 </div>
               </div>
               <button type="button" class="btn ${t.joinedByMe ? 'btn-ghost' : 'btn-primary'} btn-sm" data-join-task="${escapeHtml(t.id)}">
-                ${t.joinedByMe ? 'تم الانضمام ✓' : 'انضمام للمهمة'}
+                ${t.joinedByMe ? 'ØªÙ… Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… âœ“' : 'Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù„Ù…Ù‡Ù…Ø©'}
               </button>
             </div>
           `
           )
           .join('')
-      : '<div class="empty-state">لا توجد مهام تطوعية متاحة حاليًا.</div>';
+      : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ù…Ù‡Ø§Ù… ØªØ·ÙˆØ¹ÙŠØ© Ù…ØªØ§Ø­Ø© Ø­Ø§Ù„ÙŠÙ‹Ø§.</div>';
 
     const volEl = document.getElementById('volunteers-list');
     if (cloudMeta.isLoading && !cloudMeta.hasLoadedOnce) {
-      volEl.innerHTML = renderLoadingHtml('جاري تحميل قائمة المتطوعين...');
+      volEl.innerHTML = renderLoadingHtml('Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ù…ØªØ·ÙˆØ¹ÙŠÙ†...');
       return;
     }
     volEl.innerHTML = state.volunteers.length
@@ -2074,21 +2074,21 @@
               <div>
                 <strong>${escapeHtml(v.name)}</strong>
                 <div class="card-meta">
-                  <span>📍 ${escapeHtml(v.region)}</span>
-                  <span>🤝 ${escapeHtml(v.type)}</span>
-                  <span>🕒 ${escapeHtml(v.availability)}</span>
+                  <span>ðŸ“ ${escapeHtml(v.region)}</span>
+                  <span>ðŸ¤ ${escapeHtml(v.type)}</span>
+                  <span>ðŸ•’ ${escapeHtml(v.availability)}</span>
                 </div>
               </div>
               ${
                 v.isUserCreated
-                  ? `<button type="button" class="btn btn-danger btn-sm" data-delete-volunteer="${escapeHtml(v.id)}">حذف</button>`
-                  : '<span class="badge badge-neutral">مسجل</span>'
+                  ? `<button type="button" class="btn btn-danger btn-sm" data-delete-volunteer="${escapeHtml(v.id)}">Ø­Ø°Ù</button>`
+                  : '<span class="badge badge-neutral">Ù…Ø³Ø¬Ù„</span>'
               }
             </div>
           `
           )
           .join('')
-      : '<div class="empty-state">لا يوجد متطوعون مسجلون بعد. كن أول المبادرين!</div>';
+      : '<div class="empty-state">Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ù…ØªØ·ÙˆØ¹ÙˆÙ† Ù…Ø³Ø¬Ù„ÙˆÙ† Ø¨Ø¹Ø¯. ÙƒÙ† Ø£ÙˆÙ„ Ø§Ù„Ù…Ø¨Ø§Ø¯Ø±ÙŠÙ†!</div>';
   }
 
   function updateAuthHeaderAndGuards() {
@@ -2123,20 +2123,20 @@
 
     if (headerAuthStatus) {
       if (authState.user) {
-        headerAuthStatus.textContent = adminAllowed ? 'متصل (مدير)' : 'متصل';
+        headerAuthStatus.textContent = adminAllowed ? 'Ù…ØªØµÙ„ (Ù…Ø¯ÙŠØ±)' : 'Ù…ØªØµÙ„';
         headerAuthStatus.classList.add('is-online');
       } else {
-        headerAuthStatus.textContent = 'غير مسجل';
+        headerAuthStatus.textContent = 'ØºÙŠØ± Ù…Ø³Ø¬Ù„';
         headerAuthStatus.classList.remove('is-online');
       }
     }
 
     if (headerAuthBtn) {
       if (authState.user) {
-        const displayName = authState.profile?.full_name?.trim() || authState.user.email || 'حسابي';
+        const displayName = authState.profile?.full_name?.trim() || authState.user.email || 'Ø­Ø³Ø§Ø¨ÙŠ';
         headerAuthBtn.textContent = displayName;
       } else {
-        headerAuthBtn.textContent = 'تسجيل الدخول';
+        headerAuthBtn.textContent = 'ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„';
       }
     }
   }
@@ -2167,13 +2167,13 @@
     userPanel.hidden = false;
 
     const p = authState.profile || {};
-    const displayName = p.full_name?.trim() || authState.user.email || p.phone || authState.user.phone || 'مستخدم تكافل';
+    const displayName = p.full_name?.trim() || authState.user.email || p.phone || authState.user.phone || 'Ù…Ø³ØªØ®Ø¯Ù… ØªÙƒØ§ÙÙ„';
     const role = p.role || 'user';
 
     document.getElementById('profile-avatar').textContent = displayName.charAt(0).toUpperCase();
     document.getElementById('profile-display-name').textContent = displayName;
     document.getElementById('profile-email-text').textContent = authState.user.email || p.phone || authState.user.phone || '';
-    document.getElementById('profile-role-badge').textContent = ROLE_LABELS[role] || 'مستخدم عادي';
+    document.getElementById('profile-role-badge').textContent = ROLE_LABELS[role] || 'Ù…Ø³ØªØ®Ø¯Ù… Ø¹Ø§Ø¯ÙŠ';
 
     document.getElementById('profile-full-name').value = p.full_name || '';
     document.getElementById('profile-phone').value = p.phone || '';
@@ -2196,19 +2196,19 @@
 
     document.getElementById('user-donations-grid').innerHTML = userDonations.length
       ? userDonations.map((d) => renderDonationCard(d, true)).join('')
-      : '<div class="empty-state">لم تضف تبرعات بعد. يمكنك إضافة تبرع من زر (+) بالأسفل.</div>';
+      : '<div class="empty-state">Ù„Ù… ØªØ¶Ù ØªØ¨Ø±Ø¹Ø§Øª Ø¨Ø¹Ø¯. ÙŠÙ…ÙƒÙ†Ùƒ Ø¥Ø¶Ø§ÙØ© ØªØ¨Ø±Ø¹ Ù…Ù† Ø²Ø± (+) Ø¨Ø§Ù„Ø£Ø³ÙÙ„.</div>';
 
     document.getElementById('user-needs-grid').innerHTML = userNeeds.length
       ? userNeeds.map((n) => renderNeedCard(n, true)).join('')
-      : '<div class="empty-state">لم تقدم طلبات احتياج بعد.</div>';
+      : '<div class="empty-state">Ù„Ù… ØªÙ‚Ø¯Ù… Ø·Ù„Ø¨Ø§Øª Ø§Ø­ØªÙŠØ§Ø¬ Ø¨Ø¹Ø¯.</div>';
 
     const userReportsEl = document.getElementById('user-reports-list');
     if (userReportsEl) {
       const REPORT_STATUS_LABELS = {
-        open: 'مفتوح',
-        in_review: 'قيد المراجعة',
-        resolved: 'تمت المعالجة',
-        dismissed: 'مرفوض'
+        open: 'Ù…ÙØªÙˆØ­',
+        in_review: 'Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©',
+        resolved: 'ØªÙ…Øª Ø§Ù„Ù…Ø¹Ø§Ù„Ø¬Ø©',
+        dismissed: 'Ù…Ø±ÙÙˆØ¶'
       };
       userReportsEl.innerHTML = authState.reports.length
         ? authState.reports
@@ -2220,7 +2220,7 @@
                   ${r.details ? `<p class="card-desc">${escapeHtml(r.details)}</p>` : ''}
                   <div class="card-meta">
                     <span class="badge badge-secondary">${escapeHtml(REPORT_STATUS_LABELS[r.status] || r.status)}</span>
-                    ${r.admin_action ? `<span>رد الإدارة: ${escapeHtml(r.admin_action)}</span>` : ''}
+                    ${r.admin_action ? `<span>Ø±Ø¯ Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©: ${escapeHtml(r.admin_action)}</span>` : ''}
                     <span>${r.created_at ? escapeHtml(r.created_at.slice(0, 10)) : ''}</span>
                   </div>
                 </div>
@@ -2228,7 +2228,7 @@
             `
             )
             .join('')
-        : '<div class="empty-state">لم ترسل أي بلاغات بعد.</div>';
+        : '<div class="empty-state">Ù„Ù… ØªØ±Ø³Ù„ Ø£ÙŠ Ø¨Ù„Ø§ØºØ§Øª Ø¨Ø¹Ø¯.</div>';
     }
   }
 
@@ -2272,19 +2272,19 @@
               (c) => `
               <button type="button" class="conv-item ${c.id === commState.activeConversationId ? 'active' : ''}" data-open-conv="${escapeHtml(c.id)}">
                 <div class="conv-item-top">
-                  <strong>${escapeHtml(c.context_title || 'محادثة')}</strong>
-                  ${Number(c.unread_count) > 0 ? `<span class="badge badge-danger">${Number(c.unread_count)}</span>` : `<span class="badge badge-neutral">${c.status === 'open' ? 'مفتوحة' : 'مغلقة'}</span>`}
+                  <strong>${escapeHtml(c.context_title || 'Ù…Ø­Ø§Ø¯Ø«Ø©')}</strong>
+                  ${Number(c.unread_count) > 0 ? `<span class="badge badge-danger">${Number(c.unread_count)}</span>` : `<span class="badge badge-neutral">${c.status === 'open' ? 'Ù…ÙØªÙˆØ­Ø©' : 'Ù…ØºÙ„Ù‚Ø©'}</span>`}
                 </div>
                 <div class="card-meta" style="margin-bottom:4px;">
                   <span>${escapeHtml(c.partner_label || '')}</span>
                   <span>${c.last_message_at ? escapeHtml(String(c.last_message_at).replace('T', ' ').slice(0, 16)) : ''}</span>
                 </div>
-                <span class="conv-item-preview">${escapeHtml(c.last_message_preview || 'ابدأ المحادثة الآن...')}</span>
+                <span class="conv-item-preview">${escapeHtml(c.last_message_preview || 'Ø§Ø¨Ø¯Ø£ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø© Ø§Ù„Ø¢Ù†...')}</span>
               </button>
             `
             )
             .join('')
-        : '<div class="empty-state" style="margin:12px;">لا توجد محادثات بعد. تبدأ المحادثة عند تسجيل الاهتمام بتبرع أو تنسيقه.</div>';
+        : '<div class="empty-state" style="margin:12px;">Ù„Ø§ ØªÙˆØ¬Ø¯ Ù…Ø­Ø§Ø¯Ø«Ø§Øª Ø¨Ø¹Ø¯. ØªØ¨Ø¯Ø£ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø© Ø¹Ù†Ø¯ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… Ø¨ØªØ¨Ø±Ø¹ Ø£Ùˆ ØªÙ†Ø³ÙŠÙ‚Ù‡.</div>';
     }
 
     const activeConv = commState.conversations.find((c) => c.id === commState.activeConversationId) || null;
@@ -2297,9 +2297,9 @@
 
     if (activeConv) {
       if (threadHead) threadHead.hidden = false;
-      if (threadTitle) threadTitle.textContent = activeConv.context_title || 'محادثة';
+      if (threadTitle) threadTitle.textContent = activeConv.context_title || 'Ù…Ø­Ø§Ø¯Ø«Ø©';
       if (threadSub) {
-        threadSub.textContent = `${activeConv.partner_label || ''} • ${activeConv.status === 'open' ? 'مفتوحة' : 'مغلقة'}`;
+        threadSub.textContent = `${activeConv.partner_label || ''} â€¢ ${activeConv.status === 'open' ? 'Ù…ÙØªÙˆØ­Ø©' : 'Ù…ØºÙ„Ù‚Ø©'}`;
       }
       if (closeConvBtn) closeConvBtn.hidden = activeConv.status !== 'open';
       if (chatForm) chatForm.hidden = activeConv.status !== 'open';
@@ -2313,19 +2313,19 @@
                 return `
                   <div class="chat-bubble ${isMine ? 'is-mine' : 'is-theirs'}">
                     <div>${escapeHtml(m.body)}</div>
-                    <span class="chat-bubble-time">${escapeHtml(timeStr)}${isMine && m.is_read ? ' • تمّت القراءة' : ''}</span>
+                    <span class="chat-bubble-time">${escapeHtml(timeStr)}${isMine && m.is_read ? ' â€¢ ØªÙ…Ù‘Øª Ø§Ù„Ù‚Ø±Ø§Ø¡Ø©' : ''}</span>
                   </div>
                 `;
               })
               .join('')
-          : '<div class="empty-state">لا توجد رسائل بعد في هذه المحادثة. اكتب رسالتك الأولى بالأسفل.</div>';
+          : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø±Ø³Ø§Ø¦Ù„ Ø¨Ø¹Ø¯ ÙÙŠ Ù‡Ø°Ù‡ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©. Ø§ÙƒØªØ¨ Ø±Ø³Ø§Ù„ØªÙƒ Ø§Ù„Ø£ÙˆÙ„Ù‰ Ø¨Ø§Ù„Ø£Ø³ÙÙ„.</div>';
         messagesListEl.scrollTop = messagesListEl.scrollHeight;
       }
     } else {
       if (threadHead) threadHead.hidden = true;
       if (chatForm) chatForm.hidden = true;
       if (messagesListEl) {
-        messagesListEl.innerHTML = '<div class="empty-state">اختر محادثة من القائمة لعرض الرسائل أو ابدأ محادثة من بطاقة التبرع بعد تسجيل الاهتمام.</div>';
+        messagesListEl.innerHTML = '<div class="empty-state">Ø§Ø®ØªØ± Ù…Ø­Ø§Ø¯Ø«Ø© Ù…Ù† Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© Ù„Ø¹Ø±Ø¶ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø£Ùˆ Ø§Ø¨Ø¯Ø£ Ù…Ø­Ø§Ø¯Ø«Ø© Ù…Ù† Ø¨Ø·Ø§Ù‚Ø© Ø§Ù„ØªØ¨Ø±Ø¹ Ø¨Ø¹Ø¯ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù….</div>';
       }
     }
 
@@ -2344,14 +2344,14 @@
                     <small class="muted-text">${escapeHtml(timeStr)}</small>
                   </div>
                   <div class="notif-item-actions">
-                    ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}">فتح المحادثة</button>` : ''}
-                    ${!n.is_read ? `<button type="button" class="btn btn-ghost btn-sm" data-mark-notif-read="${escapeHtml(n.id)}">تمت القراءة</button>` : '<span class="badge badge-neutral">مقروء</span>'}
+                    ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}">ÙØªØ­ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©</button>` : ''}
+                    ${!n.is_read ? `<button type="button" class="btn btn-ghost btn-sm" data-mark-notif-read="${escapeHtml(n.id)}">ØªÙ…Øª Ø§Ù„Ù‚Ø±Ø§Ø¡Ø©</button>` : '<span class="badge badge-neutral">Ù…Ù‚Ø±ÙˆØ¡</span>'}
                   </div>
                 </div>
               `;
             })
             .join('')
-        : '<div class="empty-state">لا توجد إشعارات حاليًا.</div>';
+        : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¥Ø´Ø¹Ø§Ø±Ø§Øª Ø­Ø§Ù„ÙŠÙ‹Ø§.</div>';
     }
   }
 
@@ -2363,7 +2363,7 @@
     const adminAudit = document.getElementById('admin-audit-list');
 
     if (!isAdmin()) {
-      if (adminDonations) adminDonations.innerHTML = '<div class="empty-state">غير مصرح لك بالوصول إلى لوحة الإدارة.</div>';
+      if (adminDonations) adminDonations.innerHTML = '<div class="empty-state">ØºÙŠØ± Ù…ØµØ±Ø­ Ù„Ùƒ Ø¨Ø§Ù„ÙˆØµÙˆÙ„ Ø¥Ù„Ù‰ Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©.</div>';
       if (adminNeeds) adminNeeds.innerHTML = '';
       if (adminUsers) adminUsers.innerHTML = '';
       if (adminReports) adminReports.innerHTML = '';
@@ -2393,24 +2393,24 @@
                 <strong>${escapeHtml(d.title)}</strong>
                 <div class="card-meta">
                   <span>${escapeHtml(d.type)}</span>
-                  <span>📍 ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
-                  <span>المتاح: ${getAvailableDonationQuantity(d)}/${Number(d.quantity)}</span>
-                  ${isDonationExpired(d) ? '<span class="badge badge-danger">منتهي</span>' : ''}
-                  ${d.hidden ? '<span class="badge badge-danger">مخفي</span>' : ''}
+                  <span>ðŸ“ ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
+                  <span>Ø§Ù„Ù…ØªØ§Ø­: ${getAvailableDonationQuantity(d)}/${Number(d.quantity)}</span>
+                  ${isDonationExpired(d) ? '<span class="badge badge-danger">Ù…Ù†ØªÙ‡ÙŠ</span>' : ''}
+                  ${d.hidden ? '<span class="badge badge-danger">Ù…Ø®ÙÙŠ</span>' : ''}
                 </div>
-                ${d.locationDetails ? `<small class="hint">الموقع التفصيلي: ${escapeHtml(d.locationDetails)}</small>` : ''}
+                ${d.locationDetails ? `<small class="hint">Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„ØªÙØµÙŠÙ„ÙŠ: ${escapeHtml(d.locationDetails)}</small>` : ''}
               </div>
               <div class="admin-controls">
                 <button type="button" class="btn btn-ghost btn-sm" data-admin-toggle-donation="${escapeHtml(d.id)}">
-                  ${d.hidden ? 'إظهار' : 'إخفاء'}
+                  ${d.hidden ? 'Ø¥Ø¸Ù‡Ø§Ø±' : 'Ø¥Ø®ÙØ§Ø¡'}
                 </button>
-                <button type="button" class="btn btn-danger btn-sm" data-delete-donation="${escapeHtml(d.id)}">حذف</button>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-donation="${escapeHtml(d.id)}">Ø­Ø°Ù</button>
               </div>
             </div>
           `
           )
           .join('')
-      : '<div class="empty-state">لا توجد تبرعات مطابقة للتصفية الحالية.</div>';
+      : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ ØªØ¨Ø±Ø¹Ø§Øª Ù…Ø·Ø§Ø¨Ù‚Ø© Ù„Ù„ØªØµÙÙŠØ© Ø§Ù„Ø­Ø§Ù„ÙŠØ©.</div>';
 
     const needQuery = adminState.filters.needsSearch.trim().toLowerCase();
     const needFilter = adminState.filters.needsFilter;
@@ -2431,32 +2431,32 @@
             (n) => `
             <div class="admin-row ${n.hidden ? 'is-hidden' : ''}">
               <div>
-                <strong>${escapeHtml(n.title || n.type)} — ${escapeHtml(n.governorate)} (${escapeHtml(n.district)})</strong>
+                <strong>${escapeHtml(n.title || n.type)} â€” ${escapeHtml(n.governorate)} (${escapeHtml(n.district)})</strong>
                 <p class="card-desc">${escapeHtml(n.description)}</p>
                 <div class="card-meta">
                   <span class="badge ${getUrgencyBadgeClass(n.urgency)}">${escapeHtml(n.urgency)}</span>
                   <span class="badge ${getStatusBadgeClass(n.status)}">${escapeHtml(n.status)}</span>
-                  <span>الكمية: ${Number(n.fulfilledQuantity)}/${Number(n.quantity)}</span>
-                  ${n.hidden ? '<span class="badge badge-danger">مخفي</span>' : ''}
+                  <span>Ø§Ù„ÙƒÙ…ÙŠØ©: ${Number(n.fulfilledQuantity)}/${Number(n.quantity)}</span>
+                  ${n.hidden ? '<span class="badge badge-danger">Ù…Ø®ÙÙŠ</span>' : ''}
                 </div>
-                ${n.locationDetails ? `<small class="hint">الموقع التفصيلي: ${escapeHtml(n.locationDetails)}</small>` : ''}
+                ${n.locationDetails ? `<small class="hint">Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„ØªÙØµÙŠÙ„ÙŠ: ${escapeHtml(n.locationDetails)}</small>` : ''}
               </div>
               <div class="admin-controls">
-                <select aria-label="تغيير حالة الطلب" data-admin-status="${escapeHtml(n.id)}">
+                <select aria-label="ØªØºÙŠÙŠØ± Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨" data-admin-status="${escapeHtml(n.id)}">
                   ${NEED_STATUSES.map(
                     (st) => `<option value="${escapeHtml(st)}" ${n.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
                   ).join('')}
                 </select>
                 <button type="button" class="btn btn-ghost btn-sm" data-admin-toggle-need="${escapeHtml(n.id)}">
-                  ${n.hidden ? 'إظهار' : 'إخفاء'}
+                  ${n.hidden ? 'Ø¥Ø¸Ù‡Ø§Ø±' : 'Ø¥Ø®ÙØ§Ø¡'}
                 </button>
-                <button type="button" class="btn btn-danger btn-sm" data-delete-need="${escapeHtml(n.id)}">حذف</button>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-need="${escapeHtml(n.id)}">Ø­Ø°Ù</button>
               </div>
             </div>
           `
           )
           .join('')
-      : '<div class="empty-state">لا توجد احتياجات مطابقة للتصفية الحالية.</div>';
+      : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø§Ø­ØªÙŠØ§Ø¬Ø§Øª Ù…Ø·Ø§Ø¨Ù‚Ø© Ù„Ù„ØªØµÙÙŠØ© Ø§Ù„Ø­Ø§Ù„ÙŠØ©.</div>';
 
     if (adminUsers) {
       const userQuery = adminState.filters.usersSearch.trim().toLowerCase();
@@ -2476,15 +2476,15 @@
               (u) => `
               <div class="admin-row">
                 <div>
-                  <strong>${escapeHtml(u.full_name || 'مستخدم بدون اسم')}</strong>
+                  <strong>${escapeHtml(u.full_name || 'Ù…Ø³ØªØ®Ø¯Ù… Ø¨Ø¯ÙˆÙ† Ø§Ø³Ù…')}</strong>
                   <div class="card-meta">
                     <span class="badge badge-primary">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span>
-                    ${u.governorate ? `<span>📍 ${escapeHtml(u.governorate)}${u.district ? ` - ${escapeHtml(u.district)}` : ''}</span>` : ''}
-                    <span>تاريخ التسجيل: ${u.created_at ? escapeHtml(u.created_at.slice(0, 10)) : '—'}</span>
+                    ${u.governorate ? `<span>ðŸ“ ${escapeHtml(u.governorate)}${u.district ? ` - ${escapeHtml(u.district)}` : ''}</span>` : ''}
+                    <span>ØªØ§Ø±ÙŠØ® Ø§Ù„ØªØ³Ø¬ÙŠÙ„: ${u.created_at ? escapeHtml(u.created_at.slice(0, 10)) : 'â€”'}</span>
                   </div>
                 </div>
                 <div class="admin-controls">
-                  <select aria-label="تغيير دور المستخدم" data-admin-user-role="${escapeHtml(u.id)}">
+                  <select aria-label="ØªØºÙŠÙŠØ± Ø¯ÙˆØ± Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…" data-admin-user-role="${escapeHtml(u.id)}">
                     ${Object.entries(ROLE_LABELS)
                       .map(([val, label]) => `<option value="${escapeHtml(val)}" ${u.role === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
                       .join('')}
@@ -2494,20 +2494,20 @@
             `
             )
             .join('')
-        : '<div class="empty-state">لا يوجد مستخدمون مطابقون للتصفية الحالية.</div>';
+        : '<div class="empty-state">Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ù…Ø³ØªØ®Ø¯Ù…ÙˆÙ† Ù…Ø·Ø§Ø¨Ù‚ÙˆÙ† Ù„Ù„ØªØµÙÙŠØ© Ø§Ù„Ø­Ø§Ù„ÙŠØ©.</div>';
     }
 
     if (adminReports) {
       if (!adminState.reportsReady) {
-        adminReports.innerHTML = '<div class="empty-state">جدول البلاغات غير مفعّل بعد في قاعدة البيانات. يرجى مراجعة وتنفيذ <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
+        adminReports.innerHTML = '<div class="empty-state">Ø¬Ø¯ÙˆÙ„ Ø§Ù„Ø¨Ù„Ø§ØºØ§Øª ØºÙŠØ± Ù…ÙØ¹Ù‘Ù„ Ø¨Ø¹Ø¯ ÙÙŠ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª. ÙŠØ±Ø¬Ù‰ Ù…Ø±Ø§Ø¬Ø¹Ø© ÙˆØªÙ†ÙÙŠØ° <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
       } else {
         const repFilter = adminState.filters.reportsFilter;
         const filteredReports = adminState.reports.filter((r) => repFilter === 'all' || r.status === repFilter);
         const REPORT_STATUS_LABELS = {
-          open: 'مفتوح',
-          in_review: 'قيد المراجعة',
-          resolved: 'تمت المعالجة',
-          dismissed: 'مرفوض'
+          open: 'Ù…ÙØªÙˆØ­',
+          in_review: 'Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©',
+          resolved: 'ØªÙ…Øª Ø§Ù„Ù…Ø¹Ø§Ù„Ø¬Ø©',
+          dismissed: 'Ù…Ø±ÙÙˆØ¶'
         };
         adminReports.innerHTML = filteredReports.length
           ? filteredReports
@@ -2519,30 +2519,30 @@
                     ${r.details ? `<p class="card-desc">${escapeHtml(r.details)}</p>` : ''}
                     <div class="card-meta">
                       <span class="badge badge-secondary">${escapeHtml(REPORT_STATUS_LABELS[r.status] || r.status)}</span>
-                      ${r.admin_action ? `<span>الإجراء: ${escapeHtml(r.admin_action)}</span>` : ''}
+                      ${r.admin_action ? `<span>Ø§Ù„Ø¥Ø¬Ø±Ø§Ø¡: ${escapeHtml(r.admin_action)}</span>` : ''}
                       <span>${r.created_at ? escapeHtml(r.created_at.slice(0, 10)) : ''}</span>
                     </div>
                   </div>
                   <div class="admin-controls">
-                    <select aria-label="حالة البلاغ" id="report-status-${escapeHtml(r.id)}">
+                    <select aria-label="Ø­Ø§Ù„Ø© Ø§Ù„Ø¨Ù„Ø§Øº" id="report-status-${escapeHtml(r.id)}">
                       ${Object.entries(REPORT_STATUS_LABELS)
                         .map(([val, label]) => `<option value="${escapeHtml(val)}" ${r.status === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
                         .join('')}
                     </select>
-                    <input type="text" id="report-action-${escapeHtml(r.id)}" value="${escapeHtml(r.admin_action || '')}" placeholder="الإجراء الإداري..." aria-label="الإجراء الإداري" />
-                    <button type="button" class="btn btn-primary btn-sm" data-admin-review-report="${escapeHtml(r.id)}">حفظ</button>
+                    <input type="text" id="report-action-${escapeHtml(r.id)}" value="${escapeHtml(r.admin_action || '')}" placeholder="Ø§Ù„Ø¥Ø¬Ø±Ø§Ø¡ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠ..." aria-label="Ø§Ù„Ø¥Ø¬Ø±Ø§Ø¡ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠ" />
+                    <button type="button" class="btn btn-primary btn-sm" data-admin-review-report="${escapeHtml(r.id)}">Ø­ÙØ¸</button>
                   </div>
                 </div>
               `
               )
               .join('')
-          : '<div class="empty-state">لا توجد بلاغات حاليًا.</div>';
+          : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨Ù„Ø§ØºØ§Øª Ø­Ø§Ù„ÙŠÙ‹Ø§.</div>';
       }
     }
 
     if (adminAudit) {
       if (!adminState.auditReady) {
-        adminAudit.innerHTML = '<div class="empty-state">سجل التدقيق غير مفعّل بعد في قاعدة البيانات. يرجى مراجعة وتنفيذ <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
+        adminAudit.innerHTML = '<div class="empty-state">Ø³Ø¬Ù„ Ø§Ù„ØªØ¯Ù‚ÙŠÙ‚ ØºÙŠØ± Ù…ÙØ¹Ù‘Ù„ Ø¨Ø¹Ø¯ ÙÙŠ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª. ÙŠØ±Ø¬Ù‰ Ù…Ø±Ø§Ø¬Ø¹Ø© ÙˆØªÙ†ÙÙŠØ° <code>supabase/phase4_admin_reports_audit.sql</code>.</div>';
       } else {
         adminAudit.innerHTML = adminState.auditLogs.length
           ? adminState.auditLogs
@@ -2550,9 +2550,9 @@
                 (log) => `
                 <div class="admin-row">
                   <div>
-                    <strong>${escapeHtml(log.action)} — ${escapeHtml(log.target_table)}</strong>
+                    <strong>${escapeHtml(log.action)} â€” ${escapeHtml(log.target_table)}</strong>
                     <div class="card-meta">
-                      <span>التفاصيل: ${escapeHtml(JSON.stringify(log.details || {}))}</span>
+                      <span>Ø§Ù„ØªÙØ§ØµÙŠÙ„: ${escapeHtml(JSON.stringify(log.details || {}))}</span>
                       <span>${log.created_at ? escapeHtml(log.created_at.replace('T', ' ').slice(0, 19)) : ''}</span>
                     </div>
                   </div>
@@ -2560,37 +2560,37 @@
               `
               )
               .join('')
-          : '<div class="empty-state">لا توجد سجلات تدقيق بعد.</div>';
+          : '<div class="empty-state">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø³Ø¬Ù„Ø§Øª ØªØ¯Ù‚ÙŠÙ‚ Ø¨Ø¹Ø¯.</div>';
       }
     }
   }
 
-  // تسجيل الاهتمام بالتبرع ("أرغب في المساعدة")
+  // ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… Ø¨Ø§Ù„ØªØ¨Ø±Ø¹ ("Ø£Ø±ØºØ¨ ÙÙŠ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©")
   async function registerHelpInterest(donationId) {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لتسجيل اهتمامك بالتبرع.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„ØªØ³Ø¬ÙŠÙ„ Ø§Ù‡ØªÙ…Ø§Ù…Ùƒ Ø¨Ø§Ù„ØªØ¨Ø±Ø¹.')) return;
     if (!ensureCloudClient()) return;
     const d = state.donations.find((item) => item.id === donationId);
     if (!d) return;
 
     if (d.isUserCreated) {
-      showToast('لا يمكنك طلب المساعدة من تبرعك الخاص.', 'error');
+      showToast('Ù„Ø§ ÙŠÙ…ÙƒÙ†Ùƒ Ø·Ù„Ø¨ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© Ù…Ù† ØªØ¨Ø±Ø¹Ùƒ Ø§Ù„Ø®Ø§Øµ.', 'error');
       return;
     }
     if (isDonationExpired(d)) {
-      showToast('عذرًا، انتهى تاريخ صلاحية هذا التبرع.', 'error');
+      showToast('Ø¹Ø°Ø±Ù‹Ø§ØŒ Ø§Ù†ØªÙ‡Ù‰ ØªØ§Ø±ÙŠØ® ØµÙ„Ø§Ø­ÙŠØ© Ù‡Ø°Ø§ Ø§Ù„ØªØ¨Ø±Ø¹.', 'error');
       return;
     }
     if (d.interestStatus === 'coordinating' || d.deliveryConfirmed) {
-      showToast('تم حجز هذه الكمية مسبقًا ولا يمكن تكرار حجزها.', 'error');
+      showToast('ØªÙ… Ø­Ø¬Ø² Ù‡Ø°Ù‡ Ø§Ù„ÙƒÙ…ÙŠØ© Ù…Ø³Ø¨Ù‚Ù‹Ø§ ÙˆÙ„Ø§ ÙŠÙ…ÙƒÙ† ØªÙƒØ±Ø§Ø± Ø­Ø¬Ø²Ù‡Ø§.', 'error');
       return;
     }
     if (d.interestStatus === 'interested') {
-      showToast('لقد سجلت اهتمامك بهذا التبرع مسبقًا؛ يمكنك تأكيد المساعدة أو إلغاء الاهتمام.', 'success');
+      showToast('Ù„Ù‚Ø¯ Ø³Ø¬Ù„Øª Ø§Ù‡ØªÙ…Ø§Ù…Ùƒ Ø¨Ù‡Ø°Ø§ Ø§Ù„ØªØ¨Ø±Ø¹ Ù…Ø³Ø¨Ù‚Ù‹Ø§Ø› ÙŠÙ…ÙƒÙ†Ùƒ ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© Ø£Ùˆ Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù….', 'success');
       openDonationModal(donationId);
       return;
     }
     if (getAvailableDonationQuantity(d) <= 0) {
-      showToast('عذرًا، الكمية محجوزة بالكامل حاليًا.', 'error');
+      showToast('Ø¹Ø°Ø±Ù‹Ø§ØŒ Ø§Ù„ÙƒÙ…ÙŠØ© Ù…Ø­Ø¬ÙˆØ²Ø© Ø¨Ø§Ù„ÙƒØ§Ù…Ù„ Ø­Ø§Ù„ÙŠÙ‹Ø§.', 'error');
       return;
     }
 
@@ -2599,11 +2599,11 @@
         p_donation_id: donationId
       });
       if (error) {
-        showToast(`تعذر تسجيل الاهتمام: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…: ${error.message}`, 'error');
         return;
       }
 
-      showToast('تم تسجيل اهتمامك بالتبرع بنجاح! يمكنك الآن تأكيد المساعدة للبدء بالتنسيق.', 'success');
+      showToast('ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù‡ØªÙ…Ø§Ù…Ùƒ Ø¨Ø§Ù„ØªØ¨Ø±Ø¹ Ø¨Ù†Ø¬Ø§Ø­! ÙŠÙ…ÙƒÙ†Ùƒ Ø§Ù„Ø¢Ù† ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© Ù„Ù„Ø¨Ø¯Ø¡ Ø¨Ø§Ù„ØªÙ†Ø³ÙŠÙ‚.', 'success');
       await loadCloudState();
     } catch (err) {
       console.error('registerHelpInterest error:', err);
@@ -2611,9 +2611,9 @@
     }
   }
 
-  // تأكيد المساعدة -> تغيير الحالة إلى "جارٍ التنسيق" ومنع التكرار
+  // ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© -> ØªØºÙŠÙŠØ± Ø§Ù„Ø­Ø§Ù„Ø© Ø¥Ù„Ù‰ "Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚" ÙˆÙ…Ù†Ø¹ Ø§Ù„ØªÙƒØ±Ø§Ø±
   async function confirmHelpCoordination(donationId, qtyRequested) {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لتأكيد المساعدة.')) return false;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©.')) return false;
     if (!ensureCloudClient()) return false;
     const d = state.donations.find((item) => item.id === donationId);
     if (!d) return false;
@@ -2621,7 +2621,7 @@
     const available = getAvailableDonationQuantity(d);
     const qty = Number(qtyRequested);
     if (!Number.isFinite(qty) || qty < 1 || qty > available) {
-      showToast(`يرجى إدخال كمية صحيحة بين 1 و ${available}.`, 'error');
+      showToast(`ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ ÙƒÙ…ÙŠØ© ØµØ­ÙŠØ­Ø© Ø¨ÙŠÙ† 1 Ùˆ ${available}.`, 'error');
       return false;
     }
 
@@ -2631,11 +2631,11 @@
         p_qty: qty
       });
       if (error) {
-        showToast(`تعذر تأكيد المساعدة: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø©: ${error.message}`, 'error');
         return false;
       }
 
-      showToast('تم تأكيد المساعدة وتغيير حالة الطلب إلى «جارٍ التنسيق».', 'success');
+      showToast('ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© ÙˆØªØºÙŠÙŠØ± Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨ Ø¥Ù„Ù‰ Â«Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚Â».', 'success');
       await loadCloudState();
       return true;
     } catch (err) {
@@ -2645,7 +2645,7 @@
     }
   }
 
-  // إلغاء الاهتمام قبل تأكيد التسليم
+  // Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… Ù‚Ø¨Ù„ ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ…
   async function cancelHelpInterest(donationId) {
     if (!requireAuth() || !ensureCloudClient()) return;
     try {
@@ -2653,11 +2653,11 @@
         p_donation_id: donationId
       });
       if (error) {
-        showToast(`تعذر إلغاء الاهتمام: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…: ${error.message}`, 'error');
         return;
       }
 
-      showToast('تم إلغاء الاهتمام وإعادة الكمية إلى المتاح.', 'success');
+      showToast('ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… ÙˆØ¥Ø¹Ø§Ø¯Ø© Ø§Ù„ÙƒÙ…ÙŠØ© Ø¥Ù„Ù‰ Ø§Ù„Ù…ØªØ§Ø­.', 'success');
       await loadCloudState();
     } catch (err) {
       console.error('cancelHelpInterest error:', err);
@@ -2665,7 +2665,7 @@
     }
   }
 
-  // تأكيد التسليم النهائي
+  // ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ… Ø§Ù„Ù†Ù‡Ø§Ø¦ÙŠ
   async function confirmDelivery(donationId) {
     if (!requireAuth() || !ensureCloudClient()) return;
     try {
@@ -2673,11 +2673,11 @@
         p_donation_id: donationId
       });
       if (error) {
-        showToast(`تعذر تأكيد التسليم: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ…: ${error.message}`, 'error');
         return;
       }
 
-      showToast('تم تأكيد التسليم بنجاح، جزاك الله خيرًا.', 'success');
+      showToast('ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ… Ø¨Ù†Ø¬Ø§Ø­ØŒ Ø¬Ø²Ø§Ùƒ Ø§Ù„Ù„Ù‡ Ø®ÙŠØ±Ù‹Ø§.', 'success');
       await loadCloudState();
     } catch (err) {
       console.error('confirmDelivery error:', err);
@@ -2685,7 +2685,7 @@
     }
   }
 
-  // فتح نافذة تفاصيل التبرع
+  // ÙØªØ­ Ù†Ø§ÙØ°Ø© ØªÙØ§ØµÙŠÙ„ Ø§Ù„ØªØ¨Ø±Ø¹
   function openDonationModal(donationId) {
     const d = state.donations.find((item) => item.id === donationId);
     if (!d) return;
@@ -2695,32 +2695,32 @@
 
     let modalControls = '';
     if (isDonationExpired(d)) {
-      modalControls = '<div class="badge badge-danger">انتهت صلاحية هذا العرض</div>';
+      modalControls = '<div class="badge badge-danger">Ø§Ù†ØªÙ‡Øª ØµÙ„Ø§Ø­ÙŠØ© Ù‡Ø°Ø§ Ø§Ù„Ø¹Ø±Ø¶</div>';
     } else if (d.deliveryConfirmed) {
-      modalControls = '<div class="badge badge-primary">تم تأكيد التسليم النهائي ✓</div>';
+      modalControls = '<div class="badge badge-primary">ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ… Ø§Ù„Ù†Ù‡Ø§Ø¦ÙŠ âœ“</div>';
     } else if (d.interestStatus === 'coordinating') {
       modalControls = `
         <div class="info-banner" style="margin-top:0; margin-bottom:12px;">
-          <span>الحالة الحالية: <strong>جارٍ التنسيق</strong> (الكمية المحجوزة: ${Number(d.reservedByUser)}).</span>
+          <span>Ø§Ù„Ø­Ø§Ù„Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ©: <strong>Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚</strong> (Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø­Ø¬ÙˆØ²Ø©: ${Number(d.reservedByUser)}).</span>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-primary" id="modal-confirm-delivery">تأكيد التسليم</button>
-          <button type="button" class="btn btn-ghost" id="modal-cancel-interest">إلغاء الاهتمام</button>
+          <button type="button" class="btn btn-primary" id="modal-confirm-delivery">ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ³Ù„ÙŠÙ…</button>
+          <button type="button" class="btn btn-ghost" id="modal-cancel-interest">Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…</button>
         </div>
       `;
     } else if (available > 0) {
       modalControls = `
         <div class="form-group">
-          <label for="modal-help-qty">الكمية المطلوب تنسيقها (المتاح: ${available})</label>
+          <label for="modal-help-qty">Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø·Ù„ÙˆØ¨ ØªÙ†Ø³ÙŠÙ‚Ù‡Ø§ (Ø§Ù„Ù…ØªØ§Ø­: ${available})</label>
           <input type="number" id="modal-help-qty" min="1" max="${available}" value="1" />
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" id="modal-confirm-help">تأكيد المساعدة (جارٍ التنسيق)</button>
-          ${d.interestStatus === 'interested' ? '<button type="button" class="btn btn-ghost" id="modal-cancel-interest">إلغاء الاهتمام</button>' : ''}
+          <button type="button" class="btn btn-secondary" id="modal-confirm-help">ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯Ø© (Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚)</button>
+          ${d.interestStatus === 'interested' ? '<button type="button" class="btn btn-ghost" id="modal-cancel-interest">Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù…</button>' : ''}
         </div>
       `;
     } else {
-      modalControls = '<div class="badge badge-neutral">الكمية محجوزة بالكامل</div>';
+      modalControls = '<div class="badge badge-neutral">Ø§Ù„ÙƒÙ…ÙŠØ© Ù…Ø­Ø¬ÙˆØ²Ø© Ø¨Ø§Ù„ÙƒØ§Ù…Ù„</div>';
     }
 
     const canViewDonationLocation = Boolean(
@@ -2733,14 +2733,14 @@
       <h2 id="detail-modal-title">${escapeHtml(d.title)}</h2>
       <div class="card-top" style="margin-bottom:10px;">
         <span class="badge badge-primary">${escapeHtml(d.type)}</span>
-        <span class="badge badge-neutral">الكمية المتاحة: ${available} من ${Number(d.quantity)}</span>
+        <span class="badge badge-neutral">Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…ØªØ§Ø­Ø©: ${available} Ù…Ù† ${Number(d.quantity)}</span>
       </div>
       ${safeModalImg ? `<img class="card-image" src="${escapeHtml(safeModalImg)}" alt="${escapeHtml(d.title)}" style="margin-bottom:12px;" />` : ''}
       <p>${escapeHtml(d.description)}</p>
       <div class="card-meta" style="margin-bottom:16px;">
-        <span>📍 ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
-        <span>🚚 ${escapeHtml(d.deliveryMethod)}</span>
-        <span>📅 ينتهي العرض: ${escapeHtml(d.expiryDate)}</span>
+        <span>ðŸ“ ${escapeHtml(d.governorate)} - ${escapeHtml(d.district)}</span>
+        <span>ðŸšš ${escapeHtml(d.deliveryMethod)}</span>
+        <span>ðŸ“… ÙŠÙ†ØªÙ‡ÙŠ Ø§Ù„Ø¹Ø±Ø¶: ${escapeHtml(d.expiryDate)}</span>
       </div>
       ${canViewDonationLocation ? '<div id="modal-authorized-location-wrap"></div>' : ''}
       ${modalControls}
@@ -2752,7 +2752,7 @@
       if (locWrap) {
         const renderLocBox = (locText) => {
           if (!locText) return;
-          locWrap.innerHTML = `<div class="location-details-box"><strong>وصف الموقع التفصيلي (للأطراف المصرح لهم):</strong><span>${escapeHtml(locText)}</span></div>`;
+          locWrap.innerHTML = `<div class="location-details-box"><strong>ÙˆØµÙ Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„ØªÙØµÙŠÙ„ÙŠ (Ù„Ù„Ø£Ø·Ø±Ø§Ù Ø§Ù„Ù…ØµØ±Ø­ Ù„Ù‡Ù…):</strong><span>${escapeHtml(locText)}</span></div>`;
         };
         if (d.locationDetails) {
           renderLocBox(d.locationDetails);
@@ -2799,13 +2799,13 @@
       const chatRow = document.createElement('div');
       chatRow.className = 'form-actions';
       chatRow.style.marginTop = '12px';
-      chatRow.innerHTML = `<button type="button" class="btn btn-secondary btn-sm" id="modal-open-chat-btn">فتح المحادثة مع المتبرع</button>`;
+      chatRow.innerHTML = `<button type="button" class="btn btn-secondary btn-sm" id="modal-open-chat-btn">ÙØªØ­ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø© Ù…Ø¹ Ø§Ù„Ù…ØªØ¨Ø±Ø¹</button>`;
       body.appendChild(chatRow);
       document.getElementById('modal-open-chat-btn').onclick = () => openDonationConversation(d.id);
     } else if (d.isUserCreated && window.supabaseClient && authState.user) {
       const donorClaimsWrap = document.createElement('div');
       donorClaimsWrap.style.marginTop = '14px';
-      donorClaimsWrap.innerHTML = '<small class="muted-text">جاري التحقق من طلبات التنسيق المرتبطة...</small>';
+      donorClaimsWrap.innerHTML = '<small class="muted-text">Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø·Ù„Ø¨Ø§Øª Ø§Ù„ØªÙ†Ø³ÙŠÙ‚ Ø§Ù„Ù…Ø±ØªØ¨Ø·Ø©...</small>';
       body.appendChild(donorClaimsWrap);
 
       window.supabaseClient
@@ -2819,20 +2819,20 @@
             donorClaimsWrap.innerHTML = '';
             return;
           }
-          const statusMap = { interested: 'مهتم', coordinating: 'جارٍ التنسيق', delivered: 'تم التسليم' };
+          const statusMap = { interested: 'Ù…Ù‡ØªÙ…', coordinating: 'Ø¬Ø§Ø±Ù Ø§Ù„ØªÙ†Ø³ÙŠÙ‚', delivered: 'ØªÙ… Ø§Ù„ØªØ³Ù„ÙŠÙ…' };
           donorClaimsWrap.innerHTML = `
             <div style="border-top:1px solid var(--border); padding-top:12px;">
-              <strong style="display:block; margin-bottom:8px;">المتفاعلون مع تبرعك (${claimsData.length})</strong>
+              <strong style="display:block; margin-bottom:8px;">Ø§Ù„Ù…ØªÙØ§Ø¹Ù„ÙˆÙ† Ù…Ø¹ ØªØ¨Ø±Ø¹Ùƒ (${claimsData.length})</strong>
               <div class="stack-list">
                 ${claimsData
                   .map(
                     (c, idx) => `
                     <div class="list-item-card">
                       <div>
-                        <strong>طلب #${idx + 1} (${escapeHtml(statusMap[c.status] || c.status)})</strong>
-                        <small class="muted-text">الكمية: ${Number(c.quantity_requested)}</small>
+                        <strong>Ø·Ù„Ø¨ #${idx + 1} (${escapeHtml(statusMap[c.status] || c.status)})</strong>
+                        <small class="muted-text">Ø§Ù„ÙƒÙ…ÙŠØ©: ${Number(c.quantity_requested)}</small>
                       </div>
-                      <button type="button" class="btn btn-secondary btn-sm" data-open-donation-chat="${escapeHtml(d.id)}" data-open-claim-id="${escapeHtml(c.id)}">محادثة</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-open-donation-chat="${escapeHtml(d.id)}" data-open-claim-id="${escapeHtml(c.id)}">Ù…Ø­Ø§Ø¯Ø«Ø©</button>
                     </div>
                   `
                   )
@@ -2844,16 +2844,16 @@
     }
   }
 
-  // المساهمة الجزئية في إكمال الاحتياج (مع منع تجاوز الكمية المطلوبة)
+  // Ø§Ù„Ù…Ø³Ø§Ù‡Ù…Ø© Ø§Ù„Ø¬Ø²Ø¦ÙŠØ© ÙÙŠ Ø¥ÙƒÙ…Ø§Ù„ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬ (Ù…Ø¹ Ù…Ù†Ø¹ ØªØ¬Ø§ÙˆØ² Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø©)
   async function contributeToNeed(needId) {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا للمساهمة في إكمال الاحتياج.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ù„Ù…Ø³Ø§Ù‡Ù…Ø© ÙÙŠ Ø¥ÙƒÙ…Ø§Ù„ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬.')) return;
     if (!ensureCloudClient()) return;
     const need = state.needs.find((n) => n.id === needId);
     if (!need) return;
 
     const remaining = Math.max(0, Number(need.quantity) - Number(need.fulfilledQuantity));
     if (remaining <= 0) {
-      showToast('اكتملت هذه الحاجة بالفعل، جزاك الله خيرًا.', 'success');
+      showToast('Ø§ÙƒØªÙ…Ù„Øª Ù‡Ø°Ù‡ Ø§Ù„Ø­Ø§Ø¬Ø© Ø¨Ø§Ù„ÙØ¹Ù„ØŒ Ø¬Ø²Ø§Ùƒ Ø§Ù„Ù„Ù‡ Ø®ÙŠØ±Ù‹Ø§.', 'success');
       return;
     }
 
@@ -2861,12 +2861,12 @@
     const amount = qtyInput ? Number(qtyInput.value) : 1;
 
     if (!Number.isFinite(amount) || amount < 1) {
-      showToast('يرجى إدخال كمية مساهمة صحيحة (1 على الأقل).', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ ÙƒÙ…ÙŠØ© Ù…Ø³Ø§Ù‡Ù…Ø© ØµØ­ÙŠØ­Ø© (1 Ø¹Ù„Ù‰ Ø§Ù„Ø£Ù‚Ù„).', 'error');
       return;
     }
 
     if (amount > remaining) {
-      showToast(`لا يمكن تجاوز الكمية المتبقية المطلوبة (${remaining}).`, 'error');
+      showToast(`Ù„Ø§ ÙŠÙ…ÙƒÙ† ØªØ¬Ø§ÙˆØ² Ø§Ù„ÙƒÙ…ÙŠØ© Ø§Ù„Ù…ØªØ¨Ù‚ÙŠØ© Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø© (${remaining}).`, 'error');
       return;
     }
 
@@ -2876,15 +2876,15 @@
         p_amount: amount
       });
       if (error) {
-        showToast(`تعذر تسجيل المساهمة: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ù…Ø³Ø§Ù‡Ù…Ø©: ${error.message}`, 'error');
         return;
       }
 
-      if (data && data.status === 'اكتملت الحاجة') {
-        showToast('بمساهمتك اكتملت هذه الحاجة بالكامل! جزاك الله خيرًا.', 'success');
+      if (data && data.status === 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©') {
+        showToast('Ø¨Ù…Ø³Ø§Ù‡Ù…ØªÙƒ Ø§ÙƒØªÙ…Ù„Øª Ù‡Ø°Ù‡ Ø§Ù„Ø­Ø§Ø¬Ø© Ø¨Ø§Ù„ÙƒØ§Ù…Ù„! Ø¬Ø²Ø§Ùƒ Ø§Ù„Ù„Ù‡ Ø®ÙŠØ±Ù‹Ø§.', 'success');
       } else if (data) {
         const newRemaining = Number(data.quantity) - Number(data.fulfilled_quantity);
-        showToast(`تم تسجيل مساهمتك (${amount}). المتبقي لإكمال الحاجة: ${newRemaining}.`, 'success');
+        showToast(`ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ù…Ø³Ø§Ù‡Ù…ØªÙƒ (${amount}). Ø§Ù„Ù…ØªØ¨Ù‚ÙŠ Ù„Ø¥ÙƒÙ…Ø§Ù„ Ø§Ù„Ø­Ø§Ø¬Ø©: ${newRemaining}.`, 'success');
       }
       await loadCloudState();
     } catch (err) {
@@ -2893,13 +2893,13 @@
     }
   }
 
-  // تجهيز نموذج التبرع (إضافة أو تعديل)
+  // ØªØ¬Ù‡ÙŠØ² Ù†Ù…ÙˆØ°Ø¬ Ø§Ù„ØªØ¨Ø±Ø¹ (Ø¥Ø¶Ø§ÙØ© Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„)
   function openDonationForm(editId = '') {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لإضافة أو تعديل تبرع.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ø¥Ø¶Ø§ÙØ© Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„ ØªØ¨Ø±Ø¹.')) return;
     if (editId) {
       const item = state.donations.find((d) => d.id === editId);
       if (!item || (!item.isUserCreated && !isAdmin())) {
-        showToast('غير مصرح لك بتعديل هذا التبرع.', 'error');
+        showToast('ØºÙŠØ± Ù…ØµØ±Ø­ Ù„Ùƒ Ø¨ØªØ¹Ø¯ÙŠÙ„ Ù‡Ø°Ø§ Ø§Ù„ØªØ¨Ø±Ø¹.', 'error');
         return;
       }
     }
@@ -2933,25 +2933,25 @@
         }
         document.getElementById('donation-delivery').value = item.deliveryMethod;
         document.getElementById('donation-expiry').value = item.expiryDate;
-        document.getElementById('donation-submit-btn').textContent = 'حفظ التعديلات';
+        document.getElementById('donation-submit-btn').textContent = 'Ø­ÙØ¸ Ø§Ù„ØªØ¹Ø¯ÙŠÙ„Ø§Øª';
       }
     } else {
       document.getElementById('donation-expiry').value = getFutureDate(14);
       populateDistricts('', distSelect, false);
       document.getElementById('donation-location-details').value = '';
-      document.getElementById('donation-submit-btn').textContent = 'نشر التبرع';
+      document.getElementById('donation-submit-btn').textContent = 'Ù†Ø´Ø± Ø§Ù„ØªØ¨Ø±Ø¹';
     }
 
     navigateTo('add-donation');
   }
 
-  // تجهيز نموذج الاحتياج (إضافة أو تعديل)
+  // ØªØ¬Ù‡ÙŠØ² Ù†Ù…ÙˆØ°Ø¬ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬ (Ø¥Ø¶Ø§ÙØ© Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„)
   function openNeedForm(editId = '') {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لتقديم أو تعديل طلب احتياج.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„ØªÙ‚Ø¯ÙŠÙ… Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„ Ø·Ù„Ø¨ Ø§Ø­ØªÙŠØ§Ø¬.')) return;
     if (editId) {
       const item = state.needs.find((n) => n.id === editId);
       if (!item || (!item.isUserCreated && !isAdmin())) {
-        showToast('غير مصرح لك بتعديل هذا الطلب.', 'error');
+        showToast('ØºÙŠØ± Ù…ØµØ±Ø­ Ù„Ùƒ Ø¨ØªØ¹Ø¯ÙŠÙ„ Ù‡Ø°Ø§ Ø§Ù„Ø·Ù„Ø¨.', 'error');
         return;
       }
     }
@@ -2985,21 +2985,21 @@
         }
         document.getElementById('need-urgency').value = item.urgency;
         document.getElementById('need-allow-partial').checked = Boolean(item.allowPartial);
-        document.getElementById('need-submit-btn').textContent = 'حفظ التعديلات';
+        document.getElementById('need-submit-btn').textContent = 'Ø­ÙØ¸ Ø§Ù„ØªØ¹Ø¯ÙŠÙ„Ø§Øª';
       }
     } else {
       populateDistricts('', distSelect, false);
       document.getElementById('need-location-details').value = '';
-      document.getElementById('need-submit-btn').textContent = 'إرسال الطلب';
+      document.getElementById('need-submit-btn').textContent = 'Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø·Ù„Ø¨';
     }
 
     navigateTo('add-need');
   }
 
-  // معالجة إرسال نموذج التبرع (مع منع التكرار)
+  // Ù…Ø¹Ø§Ù„Ø¬Ø© Ø¥Ø±Ø³Ø§Ù„ Ù†Ù…ÙˆØ°Ø¬ Ø§Ù„ØªØ¨Ø±Ø¹ (Ù…Ø¹ Ù…Ù†Ø¹ Ø§Ù„ØªÙƒØ±Ø§Ø±)
   async function handleDonationSubmit(e) {
     e.preventDefault();
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لإضافة أو تعديل تبرع.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ø¥Ø¶Ø§ÙØ© Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„ ØªØ¨Ø±Ø¹.')) return;
     if (!ensureCloudClient()) return;
     const editId = document.getElementById('donation-edit-id').value;
     const title = document.getElementById('donation-title').value.trim();
@@ -3013,7 +3013,7 @@
     const expiryDate = document.getElementById('donation-expiry').value;
 
     if (!title || !type || !description || !governorate || !district || !locationDetails || !expiryDate || quantity < 1) {
-      showToast('يرجى تعبئة جميع الحقول المطلوبة بما فيها وصف الموقع التفصيلي.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ ØªØ¹Ø¨Ø¦Ø© Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø­Ù‚ÙˆÙ„ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø© Ø¨Ù…Ø§ ÙÙŠÙ‡Ø§ ÙˆØµÙ Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„ØªÙØµÙŠÙ„ÙŠ.', 'error');
       return;
     }
 
@@ -3027,7 +3027,7 @@
           d.district === district
       );
       if (duplicate) {
-        showToast('يوجد تبرع مماثل مسجل مسبقًا في نفس المنطقة.', 'error');
+        showToast('ÙŠÙˆØ¬Ø¯ ØªØ¨Ø±Ø¹ Ù…Ù…Ø§Ø«Ù„ Ù…Ø³Ø¬Ù„ Ù…Ø³Ø¨Ù‚Ù‹Ø§ ÙÙŠ Ù†ÙØ³ Ø§Ù„Ù…Ù†Ø·Ù‚Ø©.', 'error');
         return;
       }
     }
@@ -3068,10 +3068,10 @@
             .eq('id', editId);
 
           if (error) {
-            showToast(`تعذر تحديث التبرع: ${formatCloudError(error)}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„ØªØ¨Ø±Ø¹: ${formatCloudError(error)}`, 'error');
             return;
           }
-          showToast('تم تحديث بيانات التبرع بنجاح.', 'success');
+          showToast('ØªÙ… ØªØ­Ø¯ÙŠØ« Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ØªØ¨Ø±Ø¹ Ø¨Ù†Ø¬Ø§Ø­.', 'success');
         } else {
           const { data: inserted, error } = await window.supabaseClient
             .from('donations')
@@ -3092,21 +3092,21 @@
             .single();
 
           if (error) {
-            showToast(`تعذر نشر التبرع: ${formatCloudError(error)}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± Ù†Ø´Ø± Ø§Ù„ØªØ¨Ø±Ø¹: ${formatCloudError(error)}`, 'error');
             return;
           }
 
-          showToast('تم نشر التبرع بنجاح وظهوره في الصفحة الرئيسية!', 'success');
+          showToast('ØªÙ… Ù†Ø´Ø± Ø§Ù„ØªØ¨Ø±Ø¹ Ø¨Ù†Ø¬Ø§Ø­ ÙˆØ¸Ù‡ÙˆØ±Ù‡ ÙÙŠ Ø§Ù„ØµÙØ­Ø© Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ©!', 'success');
 
           if (inserted) {
             const mapped = mapDbDonation({ ...inserted, location_details: locationDetails }, new Map());
             if (isDonationEligibleForMatching(mapped)) {
               const matchedNeed = state.needs.find(
-                (n) => !n.hidden && n.status !== 'اكتملت الحاجة' && n.type === type && n.governorate === governorate
+                (n) => !n.hidden && n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©' && n.type === type && n.governorate === governorate
               );
               if (matchedNeed) {
                 setTimeout(() => {
-                  showToast('وجدنا تبرعًا قد يناسب احتياجك — تم رصد مطابقة في نفس المحافظة!', 'match');
+                  showToast('ÙˆØ¬Ø¯Ù†Ø§ ØªØ¨Ø±Ø¹Ù‹Ø§ Ù‚Ø¯ ÙŠÙ†Ø§Ø³Ø¨ Ø§Ø­ØªÙŠØ§Ø¬Ùƒ â€” ØªÙ… Ø±ØµØ¯ Ù…Ø·Ø§Ø¨Ù‚Ø© ÙÙŠ Ù†ÙØ³ Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©!', 'match');
                 }, 600);
               }
             }
@@ -3122,10 +3122,10 @@
     });
   }
 
-  // معالجة إرسال نموذج طلب الاحتياج (مع منع التكرار)
+  // Ù…Ø¹Ø§Ù„Ø¬Ø© Ø¥Ø±Ø³Ø§Ù„ Ù†Ù…ÙˆØ°Ø¬ Ø·Ù„Ø¨ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬ (Ù…Ø¹ Ù…Ù†Ø¹ Ø§Ù„ØªÙƒØ±Ø§Ø±)
   async function handleNeedSubmit(e) {
     e.preventDefault();
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لتقديم أو تعديل طلب احتياج.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„ØªÙ‚Ø¯ÙŠÙ… Ø£Ùˆ ØªØ¹Ø¯ÙŠÙ„ Ø·Ù„Ø¨ Ø§Ø­ØªÙŠØ§Ø¬.')) return;
     if (!ensureCloudClient()) return;
     const editId = document.getElementById('need-edit-id').value;
     const titleInput = document.getElementById('need-title').value.trim();
@@ -3140,7 +3140,7 @@
     const allowPartial = document.getElementById('need-allow-partial').checked;
 
     if (!type || !description || !governorate || !district || quantity < 1) {
-      showToast('يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ ØªØ¹Ø¨Ø¦Ø© Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø­Ù‚ÙˆÙ„ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨Ø© Ø¨Ø´ÙƒÙ„ ØµØ­ÙŠØ­.', 'error');
       return;
     }
 
@@ -3148,14 +3148,14 @@
       const duplicate = state.needs.some(
         (n) =>
           !n.hidden &&
-          n.status !== 'اكتملت الحاجة' &&
+          n.status !== 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©' &&
           n.type === type &&
           n.description.trim() === description &&
           n.governorate === governorate &&
           n.district === district
       );
       if (duplicate) {
-        showToast('تم تسجيل هذا الطلب مسبقًا، لا حاجة لتكراره.', 'error');
+        showToast('ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ù‡Ø°Ø§ Ø§Ù„Ø·Ù„Ø¨ Ù…Ø³Ø¨Ù‚Ù‹Ø§ØŒ Ù„Ø§ Ø­Ø§Ø¬Ø© Ù„ØªÙƒØ±Ø§Ø±Ù‡.', 'error');
         return;
       }
     }
@@ -3200,11 +3200,11 @@
             .single();
 
           if (error) {
-            showToast(`تعذر تحديث الطلب: ${formatCloudError(error)}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø·Ù„Ø¨: ${formatCloudError(error)}`, 'error');
             return;
           }
           targetNeed = updated ? mapDbNeed({ ...updated, location_details: locationDetails, is_mine: true }) : null;
-          showToast('تم تحديث طلب الاحتياج بنجاح.', 'success');
+          showToast('ØªÙ… ØªØ­Ø¯ÙŠØ« Ø·Ù„Ø¨ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬ Ø¨Ù†Ø¬Ø§Ø­.', 'success');
         } else {
           const { data: inserted, error } = await window.supabaseClient
             .from('needs')
@@ -3218,7 +3218,7 @@
               district,
               location_details: locationDetails,
               urgency,
-              status: 'قيد المراجعة',
+              status: 'Ù‚ÙŠØ¯ Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©',
               allow_partial: allowPartial,
               image_url: imageData
             })
@@ -3226,11 +3226,11 @@
             .single();
 
           if (error) {
-            showToast(`تعذر إرسال الطلب: ${formatCloudError(error)}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø·Ù„Ø¨: ${formatCloudError(error)}`, 'error');
             return;
           }
           targetNeed = inserted ? mapDbNeed({ ...inserted, location_details: locationDetails, is_mine: true }) : null;
-          showToast('تم إرسال طلبك بسرية وكرامة تامة.', 'success');
+          showToast('ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø·Ù„Ø¨Ùƒ Ø¨Ø³Ø±ÙŠØ© ÙˆÙƒØ±Ø§Ù…Ø© ØªØ§Ù…Ø©.', 'success');
         }
 
         await loadCloudState(true);
@@ -3243,12 +3243,12 @@
 
     if (!saved) return;
 
-    // التحقق من المطابقة الفورية
+    // Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ù…Ø·Ø§Ø¨Ù‚Ø© Ø§Ù„ÙÙˆØ±ÙŠØ©
     if (targetNeed) {
       const matches = findMatchingDonationsForNeed(targetNeed);
       if (matches.length > 0) {
         setTimeout(() => {
-          showToast('وجدنا تبرعًا قد يناسب احتياجك!', 'match');
+          showToast('ÙˆØ¬Ø¯Ù†Ø§ ØªØ¨Ø±Ø¹Ù‹Ø§ Ù‚Ø¯ ÙŠÙ†Ø§Ø³Ø¨ Ø§Ø­ØªÙŠØ§Ø¬Ùƒ!', 'match');
         }, 500);
       }
     }
@@ -3256,10 +3256,10 @@
     navigateTo('my-requests', { skipCloudRefresh: true });
   }
 
-  // معالجة تسجيل متطوع
+  // Ù…Ø¹Ø§Ù„Ø¬Ø© ØªØ³Ø¬ÙŠÙ„ Ù…ØªØ·ÙˆØ¹
   async function handleVolunteerSubmit(e) {
     e.preventDefault();
-    if (!requireAuth('يرجى تسجيل الدخول أولًا للتسجيل كمتطوع.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ù„ØªØ³Ø¬ÙŠÙ„ ÙƒÙ…ØªØ·ÙˆØ¹.')) return;
     if (!ensureCloudClient()) return;
     const name = document.getElementById('vol-name').value.trim();
     const region = document.getElementById('vol-region').value.trim();
@@ -3267,7 +3267,7 @@
     const availability = document.getElementById('vol-time').value;
 
     if (!name || !region) {
-      showToast('يرجى إدخال الاسم والمنطقة للتسجيل كمتطوع.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø§Ù„Ø§Ø³Ù… ÙˆØ§Ù„Ù…Ù†Ø·Ù‚Ø© Ù„Ù„ØªØ³Ø¬ÙŠÙ„ ÙƒÙ…ØªØ·ÙˆØ¹.', 'error');
       return;
     }
 
@@ -3283,12 +3283,12 @@
         });
 
         if (error) {
-          showToast(`تعذر تسجيل المتطوع: ${formatCloudError(error)}`, 'error');
+          showToast(`ØªØ¹Ø°Ø± ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ù…ØªØ·ÙˆØ¹: ${formatCloudError(error)}`, 'error');
           return;
         }
 
         e.target.reset();
-        showToast('شكرًا لانضمامك إلى سواعد الخير! تم حفظ تسجيلك.', 'success');
+        showToast('Ø´ÙƒØ±Ù‹Ø§ Ù„Ø§Ù†Ø¶Ù…Ø§Ù…Ùƒ Ø¥Ù„Ù‰ Ø³ÙˆØ§Ø¹Ø¯ Ø§Ù„Ø®ÙŠØ±! ØªÙ… Ø­ÙØ¸ ØªØ³Ø¬ÙŠÙ„Ùƒ.', 'success');
         await loadCloudState(true);
       } catch (err) {
         console.error('handleVolunteerSubmit error:', err);
@@ -3297,7 +3297,7 @@
     });
   }
 
-  // ربط الأحداث
+  // Ø±Ø¨Ø· Ø§Ù„Ø£Ø­Ø¯Ø§Ø«
   function bindEvents() {
     document.body.addEventListener('click', async (e) => {
       const navBtn = e.target.closest('[data-nav]');
@@ -3351,7 +3351,7 @@
       const delDon = e.target.closest('[data-delete-donation]');
       if (delDon) {
         if (!requireAuth() || !ensureCloudClient()) return;
-        if (!window.confirm('هل أنت متأكد من حذف هذا التبرع نهائيًا؟')) return;
+        if (!window.confirm('Ù‡Ù„ Ø£Ù†Øª Ù…ØªØ£ÙƒØ¯ Ù…Ù† Ø­Ø°Ù Ù‡Ø°Ø§ Ø§Ù„ØªØ¨Ø±Ø¹ Ù†Ù‡Ø§Ø¦ÙŠÙ‹Ø§ØŸ')) return;
         await withButtonLoading(delDon, async () => {
           try {
             const { error } = await window.supabaseClient
@@ -3359,10 +3359,10 @@
               .delete()
               .eq('id', delDon.dataset.deleteDonation);
             if (error) {
-              showToast(`تعذر حذف التبرع: ${formatCloudError(error)}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± Ø­Ø°Ù Ø§Ù„ØªØ¨Ø±Ø¹: ${formatCloudError(error)}`, 'error');
               return;
             }
-            showToast('تم حذف التبرع.', 'success');
+            showToast('ØªÙ… Ø­Ø°Ù Ø§Ù„ØªØ¨Ø±Ø¹.', 'success');
             await loadCloudState(true);
           } catch (err) {
             console.error('delete donation error:', err);
@@ -3381,7 +3381,7 @@
       const delNeed = e.target.closest('[data-delete-need]');
       if (delNeed) {
         if (!requireAuth() || !ensureCloudClient()) return;
-        if (!window.confirm('هل أنت متأكد من حذف طلب الاحتياج هذا نهائيًا؟')) return;
+        if (!window.confirm('Ù‡Ù„ Ø£Ù†Øª Ù…ØªØ£ÙƒØ¯ Ù…Ù† Ø­Ø°Ù Ø·Ù„Ø¨ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø¬ Ù‡Ø°Ø§ Ù†Ù‡Ø§Ø¦ÙŠÙ‹Ø§ØŸ')) return;
         await withButtonLoading(delNeed, async () => {
           try {
             const { error } = await window.supabaseClient
@@ -3389,10 +3389,10 @@
               .delete()
               .eq('id', delNeed.dataset.deleteNeed);
             if (error) {
-              showToast(`تعذر حذف الطلب: ${formatCloudError(error)}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± Ø­Ø°Ù Ø§Ù„Ø·Ù„Ø¨: ${formatCloudError(error)}`, 'error');
               return;
             }
-            showToast('تم حذف الطلب.', 'success');
+            showToast('ØªÙ… Ø­Ø°Ù Ø§Ù„Ø·Ù„Ø¨.', 'success');
             await loadCloudState(true);
           } catch (err) {
             console.error('delete need error:', err);
@@ -3405,7 +3405,7 @@
       const delVol = e.target.closest('[data-delete-volunteer]');
       if (delVol) {
         if (!requireAuth() || !ensureCloudClient()) return;
-        if (!window.confirm('هل أنت متأكد من حذف تسجيل التطوع؟')) return;
+        if (!window.confirm('Ù‡Ù„ Ø£Ù†Øª Ù…ØªØ£ÙƒØ¯ Ù…Ù† Ø­Ø°Ù ØªØ³Ø¬ÙŠÙ„ Ø§Ù„ØªØ·ÙˆØ¹ØŸ')) return;
         await withButtonLoading(delVol, async () => {
           try {
             const { error } = await window.supabaseClient
@@ -3413,10 +3413,10 @@
               .delete()
               .eq('id', delVol.dataset.deleteVolunteer);
             if (error) {
-              showToast(`تعذر حذف تسجيل المتطوع: ${formatCloudError(error)}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± Ø­Ø°Ù ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ù…ØªØ·ÙˆØ¹: ${formatCloudError(error)}`, 'error');
               return;
             }
-            showToast('تم حذف تسجيل المتطوع.', 'success');
+            showToast('ØªÙ… Ø­Ø°Ù ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ù…ØªØ·ÙˆØ¹.', 'success');
             await loadCloudState(true);
           } catch (err) {
             console.error('delete volunteer error:', err);
@@ -3433,7 +3433,7 @@
           task.joinedByMe = !task.joinedByMe;
           task.joinedCount += task.joinedByMe ? 1 : -1;
           saveState();
-          showToast(task.joinedByMe ? 'تم تسجيل انضمامك للمهمة التطوعية.' : 'تم إلغاء الانضمام للمهمة.', 'success');
+          showToast(task.joinedByMe ? 'ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù†Ø¶Ù…Ø§Ù…Ùƒ Ù„Ù„Ù…Ù‡Ù…Ø© Ø§Ù„ØªØ·ÙˆØ¹ÙŠØ©.' : 'ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù„Ù…Ù‡Ù…Ø©.', 'success');
           renderAll();
         }
         return;
@@ -3450,10 +3450,10 @@
               .update({ hidden: !d.hidden })
               .eq('id', d.id);
             if (error) {
-              showToast(`تعذر تحديث حالة التبرع: ${error.message}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø­Ø§Ù„Ø© Ø§Ù„ØªØ¨Ø±Ø¹: ${error.message}`, 'error');
               return;
             }
-            showToast(!d.hidden ? 'تم إخفاء الإعلان من الواجهة العامة.' : 'تم إظهار الإعلان.', 'success');
+            showToast(!d.hidden ? 'ØªÙ… Ø¥Ø®ÙØ§Ø¡ Ø§Ù„Ø¥Ø¹Ù„Ø§Ù† Ù…Ù† Ø§Ù„ÙˆØ§Ø¬Ù‡Ø© Ø§Ù„Ø¹Ø§Ù…Ø©.' : 'ØªÙ… Ø¥Ø¸Ù‡Ø§Ø± Ø§Ù„Ø¥Ø¹Ù„Ø§Ù†.', 'success');
             await loadCloudState();
           } catch (err) {
             console.error('toggle donation error:', err);
@@ -3474,10 +3474,10 @@
               .update({ hidden: !n.hidden })
               .eq('id', n.id);
             if (error) {
-              showToast(`تعذر تحديث حالة الطلب: ${error.message}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨: ${error.message}`, 'error');
               return;
             }
-            showToast(!n.hidden ? 'تم إخفاء الطلب.' : 'تم إظهار الطلب.', 'success');
+            showToast(!n.hidden ? 'ØªÙ… Ø¥Ø®ÙØ§Ø¡ Ø§Ù„Ø·Ù„Ø¨.' : 'ØªÙ… Ø¥Ø¸Ù‡Ø§Ø± Ø§Ù„Ø·Ù„Ø¨.', 'success');
             await loadCloudState();
           } catch (err) {
             console.error('toggle need error:', err);
@@ -3501,10 +3501,10 @@
             p_admin_action: actionEl ? actionEl.value.trim() : ''
           });
           if (error) {
-            showToast(`تعذر تحديث البلاغ: ${error.message}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø¨Ù„Ø§Øº: ${error.message}`, 'error');
             return;
           }
-          showToast('تم حفظ مراجعة البلاغ بنجاح.', 'success');
+          showToast('ØªÙ… Ø­ÙØ¸ Ù…Ø±Ø§Ø¬Ø¹Ø© Ø§Ù„Ø¨Ù„Ø§Øº Ø¨Ù†Ø¬Ø§Ø­.', 'success');
           await loadCloudState();
         } catch (err) {
           console.error('review report error:', err);
@@ -3558,7 +3558,7 @@
       }
     });
 
-    // تغيير حالة الطلب أو دور المستخدم من لوحة الإدارة
+    // ØªØºÙŠÙŠØ± Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨ Ø£Ùˆ Ø¯ÙˆØ± Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ù…Ù† Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©
     document.body.addEventListener('change', async (e) => {
       const statusSel = e.target.closest('[data-admin-status]');
       if (statusSel) {
@@ -3567,7 +3567,7 @@
         if (need) {
           const newStatus = statusSel.value;
           const payload = { status: newStatus };
-          if (newStatus === 'اكتملت الحاجة') {
+          if (newStatus === 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ø­Ø§Ø¬Ø©') {
             payload.fulfilled_quantity = need.quantity;
           }
           try {
@@ -3576,10 +3576,10 @@
               .update(payload)
               .eq('id', need.id);
             if (error) {
-              showToast(`تعذر تحديث الحالة: ${error.message}`, 'error');
+              showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø­Ø§Ù„Ø©: ${error.message}`, 'error');
               return;
             }
-            showToast(`تم تحديث حالة الطلب إلى: ${newStatus}`, 'success');
+            showToast(`ØªÙ… ØªØ­Ø¯ÙŠØ« Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨ Ø¥Ù„Ù‰: ${newStatus}`, 'success');
             await loadCloudState();
           } catch (err) {
             console.error('admin status error:', err);
@@ -3595,12 +3595,12 @@
         const targetId = userRoleSel.dataset.adminUserRole;
         const newRole = userRoleSel.value;
         if (!['user', 'donor', 'volunteer', 'admin'].includes(newRole)) {
-          showToast('الدور المختار غير صالح.', 'error');
+          showToast('Ø§Ù„Ø¯ÙˆØ± Ø§Ù„Ù…Ø®ØªØ§Ø± ØºÙŠØ± ØµØ§Ù„Ø­.', 'error');
           renderAdmin();
           return;
         }
         if (authState.user && targetId === authState.user.id && newRole !== 'admin') {
-          showToast('لا يمكنك إزالة صلاحية المدير عن حسابك الحالي من هنا.', 'error');
+          showToast('Ù„Ø§ ÙŠÙ…ÙƒÙ†Ùƒ Ø¥Ø²Ø§Ù„Ø© ØµÙ„Ø§Ø­ÙŠØ© Ø§Ù„Ù…Ø¯ÙŠØ± Ø¹Ù† Ø­Ø³Ø§Ø¨Ùƒ Ø§Ù„Ø­Ø§Ù„ÙŠ Ù…Ù† Ù‡Ù†Ø§.', 'error');
           renderAdmin();
           return;
         }
@@ -3610,11 +3610,11 @@
             .update({ role: newRole })
             .eq('id', targetId);
           if (error) {
-            showToast(`تعذر تحديث دور المستخدم: ${error.message}`, 'error');
+            showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø¯ÙˆØ± Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…: ${error.message}`, 'error');
             renderAdmin();
             return;
           }
-          showToast(`تم تحديث دور المستخدم إلى: ${ROLE_LABELS[newRole] || newRole}`, 'success');
+          showToast(`ØªÙ… ØªØ­Ø¯ÙŠØ« Ø¯ÙˆØ± Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø¥Ù„Ù‰: ${ROLE_LABELS[newRole] || newRole}`, 'success');
           await loadCloudState();
         } catch (err) {
           console.error('admin user role error:', err);
@@ -3623,7 +3623,7 @@
       }
     });
 
-    // فلاتر البحث والتصفية في لوحة الإدارة
+    // ÙÙ„Ø§ØªØ± Ø§Ù„Ø¨Ø­Ø« ÙˆØ§Ù„ØªØµÙÙŠØ© ÙÙŠ Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©
     const bindAdminFilter = (id, key, eventName = 'input') => {
       const el = document.getElementById(id);
       if (el) {
@@ -3654,10 +3654,10 @@
           p_conversation_id: commState.activeConversationId
         });
         if (error) {
-          showToast(`تعذر إغلاق المحادثة: ${error.message}`, 'error');
+          showToast(`ØªØ¹Ø°Ø± Ø¥ØºÙ„Ø§Ù‚ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©: ${error.message}`, 'error');
           return;
         }
-        showToast('تم إغلاق المحادثة.', 'success');
+        showToast('ØªÙ… Ø¥ØºÙ„Ø§Ù‚ Ø§Ù„Ù…Ø­Ø§Ø¯Ø«Ø©.', 'success');
         await loadCommunicationsCloudData();
         renderCommunications();
       });
@@ -3680,7 +3680,7 @@
       });
     }
 
-    // أزرار الترحيب والصفحات
+    // Ø£Ø²Ø±Ø§Ø± Ø§Ù„ØªØ±Ø­ÙŠØ¨ ÙˆØ§Ù„ØµÙØ­Ø§Øª
     document.getElementById('hero-donate-btn').addEventListener('click', () => openDonationForm());
     document.getElementById('donations-add-btn').addEventListener('click', () => openDonationForm());
     document.getElementById('open-need-from-home').addEventListener('click', () => openNeedForm());
@@ -3690,7 +3690,7 @@
       document.getElementById('urgent-needs-section').scrollIntoView({ behavior: 'smooth' });
     });
 
-    // البحث والفلترة
+    // Ø§Ù„Ø¨Ø­Ø« ÙˆØ§Ù„ÙÙ„ØªØ±Ø©
     const filterGov = document.getElementById('filter-governorate');
     const filterDist = document.getElementById('filter-district');
     populateGovernorates(filterGov, true);
@@ -3734,7 +3734,7 @@
       renderDonationsPage();
     });
 
-    // تحديث المديريات ديناميكيًا في النماذج
+    // ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù…Ø¯ÙŠØ±ÙŠØ§Øª Ø¯ÙŠÙ†Ø§Ù…ÙŠÙƒÙŠÙ‹Ø§ ÙÙŠ Ø§Ù„Ù†Ù…Ø§Ø°Ø¬
     document.getElementById('donation-gov').addEventListener('change', (e) => {
       populateDistricts(e.target.value, document.getElementById('donation-district'), false);
     });
@@ -3742,12 +3742,12 @@
       populateDistricts(e.target.value, document.getElementById('need-district'), false);
     });
 
-    // النماذج
+    // Ø§Ù„Ù†Ù…Ø§Ø°Ø¬
     document.getElementById('donation-form').addEventListener('submit', handleDonationSubmit);
     document.getElementById('need-form').addEventListener('submit', handleNeedSubmit);
     document.getElementById('volunteer-form').addEventListener('submit', handleVolunteerSubmit);
 
-    // زر الإضافة السريعة (+)
+    // Ø²Ø± Ø§Ù„Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ø³Ø±ÙŠØ¹Ø© (+)
     const quickModal = document.getElementById('quick-add-modal');
     document.getElementById('fab-add-btn').addEventListener('click', () => {
       quickModal.hidden = false;
@@ -3766,7 +3766,7 @@
       if (action === 'add-volunteer') navigateTo('volunteers');
     });
 
-    // إغلاق نافذة التفاصيل
+    // Ø¥ØºÙ„Ø§Ù‚ Ù†Ø§ÙØ°Ø© Ø§Ù„ØªÙØ§ØµÙŠÙ„
     const detailModal = document.getElementById('detail-modal');
     document.getElementById('close-detail-modal').addEventListener('click', () => {
       detailModal.hidden = true;
@@ -3775,7 +3775,7 @@
       if (e.target === detailModal) detailModal.hidden = true;
     });
 
-    // نافذة إرسال البلاغات
+    // Ù†Ø§ÙØ°Ø© Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø¨Ù„Ø§ØºØ§Øª
     const reportModal = document.getElementById('report-modal');
     if (reportModal) {
       const closeReport = () => {
@@ -3791,16 +3791,16 @@
 
     const openGeneralReportBtn = document.getElementById('open-general-report-btn');
     if (openGeneralReportBtn) {
-      openGeneralReportBtn.addEventListener('click', () => openReportModal('other', '', 'بلاغ عام'));
+      openGeneralReportBtn.addEventListener('click', () => openReportModal('other', '', 'Ø¨Ù„Ø§Øº Ø¹Ø§Ù…'));
     }
 
-    // تحديث البيانات من السحابة
+    // ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ù…Ù† Ø§Ù„Ø³Ø­Ø§Ø¨Ø©
     document.getElementById('reset-demo-data-btn').addEventListener('click', async () => {
       await loadCloudState(true);
-      showToast('تم تحديث البيانات من قاعدة البيانات بنجاح.', 'success');
+      showToast('ØªÙ… ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ù…Ù† Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø¨Ù†Ø¬Ø§Ø­.', 'success');
     });
 
-    // إغلاق النوافذ المنبثقة بزر Escape ودعم زر الرجوع في المتصفح
+    // Ø¥ØºÙ„Ø§Ù‚ Ø§Ù„Ù†ÙˆØ§ÙØ° Ø§Ù„Ù…Ù†Ø¨Ø«Ù‚Ø© Ø¨Ø²Ø± Escape ÙˆØ¯Ø¹Ù… Ø²Ø± Ø§Ù„Ø±Ø¬ÙˆØ¹ ÙÙŠ Ø§Ù„Ù…ØªØµÙØ­
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       ['quick-add-modal', 'detail-modal', 'report-modal'].forEach((id) => {
@@ -3826,7 +3826,7 @@
       previewMigrationBtn.addEventListener('click', renderMigrationPreview);
     }
 
-    // أحداث المصادقة والملف الشخصي (المرحلة الثانية)
+    // Ø£Ø­Ø¯Ø§Ø« Ø§Ù„Ù…ØµØ§Ø¯Ù‚Ø© ÙˆØ§Ù„Ù…Ù„Ù Ø§Ù„Ø´Ø®ØµÙŠ (Ø§Ù„Ù…Ø±Ø­Ù„Ø© Ø§Ù„Ø«Ø§Ù†ÙŠØ©)
     const signupGov = document.getElementById('signup-gov');
     const signupDist = document.getElementById('signup-district');
     if (signupGov && signupDist) {
@@ -3886,14 +3886,14 @@
   function normalizePhoneNumber(rawInput) {
     let raw = String(rawInput || '').trim();
     if (!raw) {
-      return { valid: false, formatted: '', error: 'يرجى إدخال رقم الجوال.' };
+      return { valid: false, formatted: '', error: 'ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„.' };
     }
-    raw = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    raw = raw.replace(/[Ù -Ù©]/g, (d) => String('Ù Ù¡Ù¢Ù£Ù¤Ù¥Ù¦Ù§Ù¨Ù©'.indexOf(d)));
     let cleaned = raw.replace(/[\s\-().]/g, '');
     if (cleaned.startsWith('00')) {
       cleaned = `+${cleaned.slice(2)}`;
     }
-    // الصيغة اليمنية المحلية: 9 أرقام تبدأ بـ 7 (أو 07...)
+    // Ø§Ù„ØµÙŠØºØ© Ø§Ù„ÙŠÙ…Ù†ÙŠØ© Ø§Ù„Ù…Ø­Ù„ÙŠØ©: 9 Ø£Ø±Ù‚Ø§Ù… ØªØ¨Ø¯Ø£ Ø¨Ù€ 7 (Ø£Ùˆ 07...)
     if (/^0?7\d{8}$/.test(cleaned)) {
       const nineDigits = cleaned.startsWith('0') ? cleaned.slice(1) : cleaned;
       return { valid: true, formatted: `+967${nineDigits}`, error: '' };
@@ -3906,7 +3906,7 @@
         return {
           valid: false,
           formatted: '',
-          error: 'رقم الجوال اليمني يجب أن يتكون من 9 أرقام تبدأ بـ 7 (مثال: 771234567).'
+          error: 'Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ø§Ù„ÙŠÙ…Ù†ÙŠ ÙŠØ¬Ø¨ Ø£Ù† ÙŠØªÙƒÙˆÙ† Ù…Ù† 9 Ø£Ø±Ù‚Ø§Ù… ØªØ¨Ø¯Ø£ Ø¨Ù€ 7 (Ù…Ø«Ø§Ù„: 771234567).'
         };
       }
       return { valid: true, formatted: cleaned, error: '' };
@@ -3914,7 +3914,7 @@
     return {
       valid: false,
       formatted: '',
-      error: 'رقم الجوال غير صحيح. أدخل 9 أرقام تبدأ بـ 7 (مثال: 771234567) أو صيغة دولية صحيحة (+967...).'
+      error: 'Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ ØºÙŠØ± ØµØ­ÙŠØ­. Ø£Ø¯Ø®Ù„ 9 Ø£Ø±Ù‚Ø§Ù… ØªØ¨Ø¯Ø£ Ø¨Ù€ 7 (Ù…Ø«Ø§Ù„: 771234567) Ø£Ùˆ ØµÙŠØºØ© Ø¯ÙˆÙ„ÙŠØ© ØµØ­ÙŠØ­Ø© (+967...).'
     };
   }
 
@@ -3925,7 +3925,7 @@
         p_phone: formattedPhone
       });
       if (error) {
-        // إذا لم تُطبَّق دالة التحقق في قاعدة البيانات بعد، نسمح بالمتابعة ونعتمد على قيد الفهرس الفريد إن وُجد
+        // Ø¥Ø°Ø§ Ù„Ù… ØªÙØ·Ø¨Ù‘ÙŽÙ‚ Ø¯Ø§Ù„Ø© Ø§Ù„ØªØ­Ù‚Ù‚ ÙÙŠ Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø¨Ø¹Ø¯ØŒ Ù†Ø³Ù…Ø­ Ø¨Ø§Ù„Ù…ØªØ§Ø¨Ø¹Ø© ÙˆÙ†Ø¹ØªÙ…Ø¯ Ø¹Ù„Ù‰ Ù‚ÙŠØ¯ Ø§Ù„ÙÙ‡Ø±Ø³ Ø§Ù„ÙØ±ÙŠØ¯ Ø¥Ù† ÙˆÙØ¬Ø¯
         return true;
       }
       return data !== false;
@@ -3951,7 +3951,7 @@
         const willShow = input.type === 'password';
         input.type = willShow ? 'text' : 'password';
         btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
-        btn.setAttribute('aria-label', willShow ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        btn.setAttribute('aria-label', willShow ? 'Ø¥Ø®ÙØ§Ø¡ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±' : 'Ø¥Ø¸Ù‡Ø§Ø± ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±');
         btn.innerHTML = willShow ? eyeHideSvg : eyeShowSvg;
       });
     });
@@ -3995,7 +3995,7 @@
       if (phoneInput) phoneInput.required = method === 'phone';
       if (otpBox) otpBox.hidden = true;
       if (submitBtn) {
-        submitBtn.textContent = method === 'phone' ? 'إرسال رمز التحقق (OTP)' : 'إرسال رابط الاستعادة';
+        submitBtn.textContent = method === 'phone' ? 'Ø¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ (OTP)' : 'Ø¥Ø±Ø³Ø§Ù„ Ø±Ø§Ø¨Ø· Ø§Ù„Ø§Ø³ØªØ¹Ø§Ø¯Ø©';
       }
     }
   }
@@ -4040,7 +4040,7 @@
       return;
     }
 
-    // إنشاء سجل ملف شخصي تلقائيًا إذا لم يكن موجودًا (بدور user فقط)
+    // Ø¥Ù†Ø´Ø§Ø¡ Ø³Ø¬Ù„ Ù…Ù„Ù Ø´Ø®ØµÙŠ ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§ Ø¥Ø°Ø§ Ù„Ù… ÙŠÙƒÙ† Ù…ÙˆØ¬ÙˆØ¯Ù‹Ø§ (Ø¨Ø¯ÙˆØ± user ÙÙ‚Ø·)
     const fallbackName = user.user_metadata?.full_name || '';
     const { data: inserted } = await window.supabaseClient
       .from('profiles')
@@ -4102,14 +4102,14 @@
   async function handleLoginSubmit(e) {
     e.preventDefault();
     if (!window.supabaseClient) {
-      showToast('اتصال Supabase غير مهيأ.', 'error');
+      showToast('Ø§ØªØµØ§Ù„ Supabase ØºÙŠØ± Ù…Ù‡ÙŠØ£.', 'error');
       return;
     }
     const method = authMethodState.login;
     const password = document.getElementById('login-password').value;
 
     if (!password) {
-      showToast('يرجى إدخال كلمة المرور.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±.', 'error');
       return;
     }
 
@@ -4125,7 +4125,7 @@
     } else {
       const email = document.getElementById('login-email').value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast('يرجى إدخال بريد إلكتروني صحيح.', 'error');
+        showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø¨Ø±ÙŠØ¯ Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ ØµØ­ÙŠØ­.', 'error');
         return;
       }
       credentials = { email, password };
@@ -4137,21 +4137,21 @@
     btn.disabled = false;
 
     if (error) {
-      showToast(formatCloudError(error, 'تعذر تسجيل الدخول.'), 'error');
+      showToast(formatCloudError(error, 'ØªØ¹Ø°Ø± ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„.'), 'error');
       return;
     }
 
     authState.user = data.user;
     await loadUserProfile(data.user);
     e.target.reset();
-    showToast('تم تسجيل الدخول بنجاح!', 'success');
+    showToast('ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø¨Ù†Ø¬Ø§Ø­!', 'success');
     renderAll();
   }
 
   async function handleSignupSubmit(e) {
     e.preventDefault();
     if (!window.supabaseClient) {
-      showToast('اتصال Supabase غير مهيأ.', 'error');
+      showToast('Ø§ØªØµØ§Ù„ Supabase ØºÙŠØ± Ù…Ù‡ÙŠØ£.', 'error');
       return;
     }
     const method = authMethodState.signup;
@@ -4167,7 +4167,7 @@
     const safeRole = ['user', 'donor', 'volunteer'].includes(roleVal) ? roleVal : 'user';
 
     if (!fullName) {
-      showToast('يرجى إدخال الاسم الكامل.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø§Ù„Ø§Ø³Ù… Ø§Ù„ÙƒØ§Ù…Ù„.', 'error');
       return;
     }
 
@@ -4178,17 +4178,17 @@
     }
 
     if (method === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-      showToast('يرجى إدخال بريد إلكتروني صحيح.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø¨Ø±ÙŠØ¯ Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ ØµØ­ÙŠØ­.', 'error');
       return;
     }
 
     if (password.length < 6) {
-      showToast('كلمة المرور يجب أن لا تقل عن 6 أحرف.', 'error');
+      showToast('ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ÙŠØ¬Ø¨ Ø£Ù† Ù„Ø§ ØªÙ‚Ù„ Ø¹Ù† 6 Ø£Ø­Ø±Ù.', 'error');
       return;
     }
 
     if (password !== passwordConfirm) {
-      showToast('كلمتا المرور غير متطابقتين.', 'error');
+      showToast('ÙƒÙ„Ù…ØªØ§ Ø§Ù„Ù…Ø±ÙˆØ± ØºÙŠØ± Ù…ØªØ·Ø§Ø¨Ù‚ØªÙŠÙ†.', 'error');
       return;
     }
 
@@ -4198,7 +4198,7 @@
     const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
     if (!isAvailable) {
       btn.disabled = false;
-      showToast('رقم الجوال هذا مسجل مسبقًا في حساب آخر. لا يمكن ربط رقم جوال بحسابين.', 'error');
+      showToast('Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ù‡Ø°Ø§ Ù…Ø³Ø¬Ù„ Ù…Ø³Ø¨Ù‚Ù‹Ø§ ÙÙŠ Ø­Ø³Ø§Ø¨ Ø¢Ø®Ø±. Ù„Ø§ ÙŠÙ…ÙƒÙ† Ø±Ø¨Ø· Ø±Ù‚Ù… Ø¬ÙˆØ§Ù„ Ø¨Ø­Ø³Ø§Ø¨ÙŠÙ†.', 'error');
       return;
     }
 
@@ -4235,7 +4235,7 @@
     btn.disabled = false;
 
     if (error) {
-      showToast(formatCloudError(error, 'تعذر إنشاء الحساب.'), 'error');
+      showToast(formatCloudError(error, 'ØªØ¹Ø°Ø± Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨.'), 'error');
       return;
     }
 
@@ -4251,12 +4251,12 @@
         .eq('id', data.user.id);
 
       if (profErr) {
-        showToast(formatCloudError(profErr, 'تم إنشاء الحساب ولكن تعذر حفظ رقم الجوال.'), 'error');
+        showToast(formatCloudError(profErr, 'ØªÙ… Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨ ÙˆÙ„ÙƒÙ† ØªØ¹Ø°Ø± Ø­ÙØ¸ Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„.'), 'error');
       }
       authState.user = data.user;
       await loadUserProfile(data.user);
       e.target.reset();
-      showToast('تم إنشاء الحساب وتسجيل الدخول بنجاح!', 'success');
+      showToast('ØªÙ… Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨ ÙˆØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø¨Ù†Ø¬Ø§Ø­!', 'success');
       renderAll();
     } else if (method === 'phone') {
       authMethodState.pendingSignupPhone = phoneCheck.formatted;
@@ -4268,11 +4268,11 @@
       };
       const otpBox = document.getElementById('signup-otp-box');
       if (otpBox) otpBox.hidden = false;
-      showToast('تم إنشاء الحساب وإرسال رمز التحقق (OTP) إلى جوالك. أدخل الرمز لتفعيل الحساب.', 'success');
+      showToast('ØªÙ… Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨ ÙˆØ¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ (OTP) Ø¥Ù„Ù‰ Ø¬ÙˆØ§Ù„Ùƒ. Ø£Ø¯Ø®Ù„ Ø§Ù„Ø±Ù…Ø² Ù„ØªÙØ¹ÙŠÙ„ Ø§Ù„Ø­Ø³Ø§Ø¨.', 'success');
     } else {
       e.target.reset();
       switchAuthTab('login');
-      showToast('تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.', 'success');
+      showToast('ØªÙ… Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨! ÙŠØ±Ø¬Ù‰ ØªØ£ÙƒÙŠØ¯ Ø¨Ø±ÙŠØ¯Ùƒ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ Ø«Ù… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„.', 'success');
     }
   }
 
@@ -4281,7 +4281,7 @@
     const phone = authMethodState.pendingSignupPhone;
     const token = document.getElementById('signup-otp-code')?.value.trim();
     if (!phone || !token) {
-      showToast('يرجى إدخال رمز التحقق المرسل إلى جوالك.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ Ø§Ù„Ù…Ø±Ø³Ù„ Ø¥Ù„Ù‰ Ø¬ÙˆØ§Ù„Ùƒ.', 'error');
       return;
     }
 
@@ -4295,7 +4295,7 @@
     if (btn) btn.disabled = false;
 
     if (error) {
-      showToast(formatCloudError(error, 'تعذر التحقق من الرمز.'), 'error');
+      showToast(formatCloudError(error, 'ØªØ¹Ø°Ø± Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø±Ù…Ø².'), 'error');
       return;
     }
 
@@ -4314,7 +4314,7 @@
       document.getElementById('auth-signup-form')?.reset();
       const otpBox = document.getElementById('signup-otp-box');
       if (otpBox) otpBox.hidden = true;
-      showToast('تم تأكيد رقم الجوال وتسجيل الدخول بنجاح!', 'success');
+      showToast('ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ ÙˆØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø¨Ù†Ø¬Ø§Ø­!', 'success');
       renderAll();
     }
   }
@@ -4322,7 +4322,7 @@
   async function handleResetPasswordSubmit(e) {
     e.preventDefault();
     if (!window.supabaseClient) {
-      showToast('اتصال Supabase غير مهيأ.', 'error');
+      showToast('Ø§ØªØµØ§Ù„ Supabase ØºÙŠØ± Ù…Ù‡ÙŠØ£.', 'error');
       return;
     }
 
@@ -4343,20 +4343,20 @@
       btn.disabled = false;
 
       if (error) {
-        showToast(`تعذر إرسال رمز الاستعادة: ${formatCloudError(error)}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± Ø¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø§Ù„Ø§Ø³ØªØ¹Ø§Ø¯Ø©: ${formatCloudError(error)}`, 'error');
         return;
       }
 
       authMethodState.pendingResetPhone = phoneCheck.formatted;
       const otpBox = document.getElementById('reset-otp-box');
       if (otpBox) otpBox.hidden = false;
-      showToast('تم إرسال رمز التحقق إلى جوالك. أدخل الرمز لتعيين كلمة مرور جديدة.', 'success');
+      showToast('ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ Ø¥Ù„Ù‰ Ø¬ÙˆØ§Ù„Ùƒ. Ø£Ø¯Ø®Ù„ Ø§Ù„Ø±Ù…Ø² Ù„ØªØ¹ÙŠÙŠÙ† ÙƒÙ„Ù…Ø© Ù…Ø±ÙˆØ± Ø¬Ø¯ÙŠØ¯Ø©.', 'success');
       return;
     }
 
     const email = document.getElementById('reset-email').value.trim();
     if (!email) {
-      showToast('يرجى إدخال البريد الإلكتروني.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ.', 'error');
       return;
     }
 
@@ -4367,12 +4367,12 @@
     btn.disabled = false;
 
     if (error) {
-      showToast(`تعذر إرسال رابط الاستعادة: ${formatCloudError(error)}`, 'error');
+      showToast(`ØªØ¹Ø°Ø± Ø¥Ø±Ø³Ø§Ù„ Ø±Ø§Ø¨Ø· Ø§Ù„Ø§Ø³ØªØ¹Ø§Ø¯Ø©: ${formatCloudError(error)}`, 'error');
       return;
     }
 
     e.target.reset();
-    showToast('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.', 'success');
+    showToast('ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø±Ø§Ø¨Ø· Ø§Ø³ØªØ¹Ø§Ø¯Ø© ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø¥Ù„Ù‰ Ø¨Ø±ÙŠØ¯Ùƒ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ.', 'success');
   }
 
   async function handleVerifyResetOtp() {
@@ -4380,7 +4380,7 @@
     const phone = authMethodState.pendingResetPhone;
     const token = document.getElementById('reset-otp-code')?.value.trim();
     if (!phone || !token) {
-      showToast('يرجى إدخال رمز التحقق المرسل إلى جوالك.', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ Ø§Ù„Ù…Ø±Ø³Ù„ Ø¥Ù„Ù‰ Ø¬ÙˆØ§Ù„Ùƒ.', 'error');
       return;
     }
 
@@ -4394,7 +4394,7 @@
     if (btn) btn.disabled = false;
 
     if (error) {
-      showToast(formatCloudError(error, 'رمز التحقق غير صحيح.'), 'error');
+      showToast(formatCloudError(error, 'Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ ØºÙŠØ± ØµØ­ÙŠØ­.'), 'error');
       return;
     }
 
@@ -4404,7 +4404,7 @@
     document.getElementById('auth-reset-form')?.reset();
     const otpBox = document.getElementById('reset-otp-box');
     if (otpBox) otpBox.hidden = true;
-    showToast('تم التحقق بنجاح! أدخل كلمة المرور الجديدة.', 'success');
+    showToast('ØªÙ… Ø§Ù„ØªØ­Ù‚Ù‚ Ø¨Ù†Ø¬Ø§Ø­! Ø£Ø¯Ø®Ù„ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©.', 'success');
     renderAccount();
   }
 
@@ -4414,23 +4414,23 @@
     const newPassword = document.getElementById('new-password-input').value;
     const newPasswordConfirm = document.getElementById('new-password-confirm')?.value ?? newPassword;
     if (newPassword.length < 6) {
-      showToast('كلمة المرور يجب أن لا تقل عن 6 أحرف.', 'error');
+      showToast('ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ÙŠØ¬Ø¨ Ø£Ù† Ù„Ø§ ØªÙ‚Ù„ Ø¹Ù† 6 Ø£Ø­Ø±Ù.', 'error');
       return;
     }
     if (newPassword !== newPasswordConfirm) {
-      showToast('كلمتا المرور غير متطابقتين.', 'error');
+      showToast('ÙƒÙ„Ù…ØªØ§ Ø§Ù„Ù…Ø±ÙˆØ± ØºÙŠØ± Ù…ØªØ·Ø§Ø¨Ù‚ØªÙŠÙ†.', 'error');
       return;
     }
     const btn = e.target.querySelector('button[type="submit"]');
     await withButtonLoading(btn, async () => {
       const { error } = await window.supabaseClient.auth.updateUser({ password: newPassword });
       if (error) {
-        showToast(`تعذر تحديث كلمة المرور: ${formatCloudError(error)}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±: ${formatCloudError(error)}`, 'error');
         return;
       }
       authState.recoveryMode = false;
       e.target.reset();
-      showToast('تم تحديث كلمة المرور بنجاح!', 'success');
+      showToast('ØªÙ… ØªØ­Ø¯ÙŠØ« ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø¨Ù†Ø¬Ø§Ø­!', 'success');
       renderAccount();
     });
   }
@@ -4445,7 +4445,7 @@
     const district = document.getElementById('profile-district').value;
 
     if (!fullName) {
-      showToast('الاسم الكامل مطلوب.', 'error');
+      showToast('Ø§Ù„Ø§Ø³Ù… Ø§Ù„ÙƒØ§Ù…Ù„ Ù…Ø·Ù„ÙˆØ¨.', 'error');
       return;
     }
 
@@ -4461,7 +4461,7 @@
     const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
     if (!isAvailable) {
       btn.disabled = false;
-      showToast('رقم الجوال هذا مستخدم بالفعل في حساب آخر.', 'error');
+      showToast('Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„ Ù‡Ø°Ø§ Ù…Ø³ØªØ®Ø¯Ù… Ø¨Ø§Ù„ÙØ¹Ù„ ÙÙŠ Ø­Ø³Ø§Ø¨ Ø¢Ø®Ø±.', 'error');
       return;
     }
 
@@ -4481,18 +4481,18 @@
     btn.disabled = false;
 
     if (error) {
-      showToast(`تعذر حفظ البيانات: ${formatCloudError(error, error.message)}`, 'error');
+      showToast(`ØªØ¹Ø°Ø± Ø­ÙØ¸ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª: ${formatCloudError(error, error.message)}`, 'error');
       return;
     }
 
     authState.profile = data;
     updateAuthHeaderAndGuards();
     renderAccount();
-    showToast('تم تحديث بيانات ملفك الشخصي بنجاح.', 'success');
+    showToast('ØªÙ… ØªØ­Ø¯ÙŠØ« Ø¨ÙŠØ§Ù†Ø§Øª Ù…Ù„ÙÙƒ Ø§Ù„Ø´Ø®ØµÙŠ Ø¨Ù†Ø¬Ø§Ø­.', 'success');
   }
 
   function openReportModal(targetType = 'other', targetId = '', targetLabel = '') {
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لإرسال بلاغ.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ø¥Ø±Ø³Ø§Ù„ Ø¨Ù„Ø§Øº.')) return;
     const modal = document.getElementById('report-modal');
     const form = document.getElementById('report-form');
     if (!modal || !form) return;
@@ -4504,15 +4504,15 @@
     document.getElementById('report-target-id').value = targetId || '';
     document.getElementById('report-type-group').hidden = Boolean(targetId);
     document.getElementById('report-target-summary').textContent = targetLabel
-      ? `الإبلاغ عن: ${targetLabel}`
-      : 'أدخل سبب البلاغ وسيتم إرساله بسرية إلى فريق الإدارة.';
+      ? `Ø§Ù„Ø¥Ø¨Ù„Ø§Øº Ø¹Ù†: ${targetLabel}`
+      : 'Ø£Ø¯Ø®Ù„ Ø³Ø¨Ø¨ Ø§Ù„Ø¨Ù„Ø§Øº ÙˆØ³ÙŠØªÙ… Ø¥Ø±Ø³Ø§Ù„Ù‡ Ø¨Ø³Ø±ÙŠØ© Ø¥Ù„Ù‰ ÙØ±ÙŠÙ‚ Ø§Ù„Ø¥Ø¯Ø§Ø±Ø©.';
 
     modal.hidden = false;
   }
 
   async function handleReportSubmit(e) {
     e.preventDefault();
-    if (!requireAuth('يرجى تسجيل الدخول أولًا لإرسال بلاغ.')) return;
+    if (!requireAuth('ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£ÙˆÙ„Ù‹Ø§ Ù„Ø¥Ø±Ø³Ø§Ù„ Ø¨Ù„Ø§Øº.')) return;
     if (!ensureCloudClient()) return;
 
     const targetType = document.getElementById('report-target-type').value;
@@ -4521,11 +4521,11 @@
     const details = document.getElementById('report-details').value.trim();
 
     if (!['donation', 'need', 'user', 'volunteer', 'other'].includes(targetType)) {
-      showToast('نوع البلاغ غير صالح.', 'error');
+      showToast('Ù†ÙˆØ¹ Ø§Ù„Ø¨Ù„Ø§Øº ØºÙŠØ± ØµØ§Ù„Ø­.', 'error');
       return;
     }
     if (reason.length < 3) {
-      showToast('يرجى كتابة سبب البلاغ (3 أحرف على الأقل).', 'error');
+      showToast('ÙŠØ±Ø¬Ù‰ ÙƒØªØ§Ø¨Ø© Ø³Ø¨Ø¨ Ø§Ù„Ø¨Ù„Ø§Øº (3 Ø£Ø­Ø±Ù Ø¹Ù„Ù‰ Ø§Ù„Ø£Ù‚Ù„).', 'error');
       return;
     }
 
@@ -4541,13 +4541,13 @@
       });
 
       if (error) {
-        showToast(`تعذر إرسال البلاغ: ${error.message}`, 'error');
+        showToast(`ØªØ¹Ø°Ø± Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø¨Ù„Ø§Øº: ${error.message}`, 'error');
         return;
       }
 
       document.getElementById('report-modal').hidden = true;
       e.target.reset();
-      showToast('تم إرسال البلاغ للإدارة بنجاح.', 'success');
+      showToast('ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø¨Ù„Ø§Øº Ù„Ù„Ø¥Ø¯Ø§Ø±Ø© Ø¨Ù†Ø¬Ø§Ø­.', 'success');
       await loadCloudState();
     } catch (err) {
       console.error('handleReportSubmit error:', err);
@@ -4570,12 +4570,14 @@
     commState.activeConversationId = null;
     commState.messages = [];
     updateAuthHeaderAndGuards();
-    showToast('تم تسجيل الخروج بنجاح.', 'success');
+    showToast('ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø®Ø±ÙˆØ¬ Ø¨Ù†Ø¬Ø§Ø­.', 'success');
     navigateTo('home');
   }
 
-  // التهيئة الأولية
+  // Ø§Ù„ØªÙ‡ÙŠØ¦Ø© Ø§Ù„Ø£ÙˆÙ„ÙŠØ©
   bindEvents();
   renderAll();
   initAuth();
 })();
+
+
