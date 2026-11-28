@@ -509,16 +509,16 @@
                 <p>سجّل دخولك بالبريد الإلكتروني أو رقم الجوال لإدارة تبرعاتك وطلباتك.</p>
               </div>
               <div class="auth-method-switch" role="group" aria-label="طريقة تسجيل الدخول">
-                <button type="button" class="auth-method-btn active" data-auth-method-form="login" data-method="email">البريد الإلكتروني</button>
-                <button type="button" class="auth-method-btn" data-auth-method-form="login" data-method="phone">رقم الجوال</button>
+                <button type="button" class="auth-method-btn active" data-auth-method-form="login" data-method="phone">رقم الجوال</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="login" data-method="email">البريد الإلكتروني</button>
               </div>
-              <div class="form-group" id="login-email-group">
+              <div class="form-group" id="login-email-group" hidden>
                 <label for="login-email">البريد الإلكتروني <span class="req">*</span></label>
-                <input type="email" id="login-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+                <input type="email" id="login-email" autocomplete="email" placeholder="example@domain.com" dir="ltr" />
               </div>
-              <div class="form-group" id="login-phone-group" hidden>
+              <div class="form-group" id="login-phone-group">
                 <label for="login-phone">رقم الجوال <span class="req">*</span></label>
-                <input type="tel" id="login-phone" autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
+                <input type="tel" id="login-phone" required autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
                 <small class="hint">أدخل رقم الجوال اليمني (9 أرقام تبدأ بـ 7) أو بالصيغة الدولية (+967...).</small>
               </div>
               <div class="form-group">
@@ -540,20 +540,20 @@
             <form id="auth-signup-form" class="auth-panel" hidden novalidate>
               <div class="form-header">
                 <h1>إنشاء حساب جديد</h1>
-                <p>انضم إلى منصة تكافل باستخدام البريد الإلكتروني أو رقم الجوال.</p>
+                <p>انضم إلى منصة تكافل باستخدام رقم الجوال أو البريد الإلكتروني.</p>
               </div>
               <div class="auth-method-switch" role="group" aria-label="طريقة إنشاء الحساب">
-                <button type="button" class="auth-method-btn active" data-auth-method-form="signup" data-method="email">التسجيل بالبريد الإلكتروني</button>
-                <button type="button" class="auth-method-btn" data-auth-method-form="signup" data-method="phone">التسجيل برقم الجوال</button>
+                <button type="button" class="auth-method-btn active" data-auth-method-form="signup" data-method="phone">التسجيل برقم الجوال</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="signup" data-method="email">التسجيل بالبريد الإلكتروني</button>
               </div>
               <div class="form-group">
                 <label for="signup-name">الاسم الكامل <span class="req">*</span></label>
                 <input type="text" id="signup-name" required autocomplete="name" placeholder="مثال: أحمد محمد" />
               </div>
               <div class="form-row">
-                <div class="form-group" id="signup-email-group">
+                <div class="form-group" id="signup-email-group" hidden>
                   <label for="signup-email">البريد الإلكتروني <span class="req">*</span></label>
-                  <input type="email" id="signup-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+                  <input type="email" id="signup-email" autocomplete="email" placeholder="example@domain.com" dir="ltr" />
                 </div>
                 <div class="form-group" id="signup-phone-group">
                   <label for="signup-phone">رقم الجوال <span class="req">*</span></label>
@@ -615,16 +615,16 @@
                 <p>اختر وسيلة الاستعادة المناسبة لحسابك (البريد الإلكتروني أو رقم الجوال).</p>
               </div>
               <div class="auth-method-switch" role="group" aria-label="طريقة استعادة كلمة المرور">
-                <button type="button" class="auth-method-btn active" data-auth-method-form="reset" data-method="email">البريد الإلكتروني</button>
-                <button type="button" class="auth-method-btn" data-auth-method-form="reset" data-method="phone">رقم الجوال (OTP)</button>
+                <button type="button" class="auth-method-btn active" data-auth-method-form="reset" data-method="phone">رقم الجوال (OTP)</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="reset" data-method="email">البريد الإلكتروني</button>
               </div>
-              <div class="form-group" id="reset-email-group">
+              <div class="form-group" id="reset-email-group" hidden>
                 <label for="reset-email">البريد الإلكتروني <span class="req">*</span></label>
-                <input type="email" id="reset-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+                <input type="email" id="reset-email" autocomplete="email" placeholder="example@domain.com" dir="ltr" />
               </div>
-              <div class="form-group" id="reset-phone-group" hidden>
+              <div class="form-group" id="reset-phone-group">
                 <label for="reset-phone">رقم الجوال <span class="req">*</span></label>
-                <input type="tel" id="reset-phone" autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
+                <input type="tel" id="reset-phone" required autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
                 <small class="hint">يتطلب إرسال رمز التحقق تفعيل مزود رسائل SMS في إعدادات Supabase Auth.</small>
               </div>
               <div id="reset-otp-box" class="otp-verify-box" hidden>
@@ -635,7 +635,7 @@
                 </div>
               </div>
               <div class="form-actions">
-                <button type="submit" class="btn btn-secondary btn-block" id="reset-submit-btn">إرسال رابط الاستعادة</button>
+                <button type="submit" class="btn btn-secondary btn-block" id="reset-submit-btn">إرسال رمز التحقق (OTP)</button>
               </div>
             </form>
           </div>
@@ -801,7 +801,15 @@
           </div>
         </div>
 
-        <div class="admin-section">
+        <div class="admin-tabs-bar" role="tablist" aria-label="أقسام لوحة الإدارة">
+          <button type="button" class="chip active" data-admin-tab="all">الكل</button>
+          <button type="button" class="chip" data-admin-tab="members">إدارة الأعضاء والصلاحيات</button>
+          <button type="button" class="chip" data-admin-tab="linking">ربط المتبرعين بأصحاب الاحتياج</button>
+          <button type="button" class="chip" data-admin-tab="content">التبرعات والاحتياجات</button>
+          <button type="button" class="chip" data-admin-tab="reports">البلاغات وسجل التدقيق</button>
+        </div>
+
+        <div class="admin-section" data-admin-section="content">
           <div class="admin-section-head">
             <h2>إدارة التبرعات</h2>
             <div class="admin-filter-bar">
@@ -817,7 +825,7 @@
           <div id="admin-donations-list" class="admin-list"></div>
         </div>
 
-        <div class="admin-section">
+        <div class="admin-section" data-admin-section="content">
           <div class="admin-section-head">
             <h2>إدارة الاحتياجات وتغيير الحالات</h2>
             <div class="admin-filter-bar">
@@ -837,11 +845,11 @@
           <div id="admin-needs-list" class="admin-list"></div>
         </div>
 
-        <div class="admin-section">
+        <div class="admin-section" data-admin-section="members">
           <div class="admin-section-head">
-            <h2>إدارة المستخدمين والأدوار</h2>
+            <h2>إدارة الأعضاء والصلاحيات</h2>
             <div class="admin-filter-bar">
-              <input type="search" id="admin-users-search" placeholder="بحث بالاسم أو المحافظة..." aria-label="بحث في المستخدمين" />
+              <input type="search" id="admin-users-search" placeholder="بحث بالاسم، الجوال، البريد، أو المنطقة..." aria-label="بحث في المستخدمين" />
               <select id="admin-users-role-filter" aria-label="تصفية حسب الدور">
                 <option value="all">كل الأدوار</option>
                 <option value="user">مستخدم عادي</option>
@@ -854,7 +862,72 @@
           <div id="admin-users-list" class="admin-list"></div>
         </div>
 
-        <div class="admin-section">
+        <div class="admin-section" data-admin-section="linking">
+          <div class="admin-section-head">
+            <h2>ربط المتبرعين بأصحاب الاحتياج وإرسال البيانات</h2>
+          </div>
+          <div class="linking-card">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="link-donor-select">اختيار المتبرع <span class="req">*</span></label>
+                <select id="link-donor-select">
+                  <option value="">-- اختر متبرعًا --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="link-donation-select">التبرع المرتبط (اختياري)</label>
+                <select id="link-donation-select">
+                  <option value="">-- بدون تبرع محدد --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="link-need-select">اختيار طلب الاحتياج <span class="req">*</span></label>
+              <select id="link-need-select">
+                <option value="">-- اختر احتياجًا --</option>
+              </select>
+            </div>
+
+            <div class="linking-fields-box">
+              <div class="linking-fields-head">
+                <strong>البيانات المراد إرسالها للمتبرع:</strong>
+                <div class="linking-presets">
+                  <button type="button" class="btn btn-ghost btn-sm" id="link-preset-full">البيانات كاملة</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="link-preset-partial">بيانات جزئية (الاسم والمنطقة فقط)</button>
+                </div>
+              </div>
+              <div class="linking-checkboxes">
+                <label class="checkbox-pill"><input type="checkbox" id="link-chk-name" checked /> الاسم الكامل لصاحب الحاجة</label>
+                <label class="checkbox-pill"><input type="checkbox" id="link-chk-phone" checked /> رقم الجوال</label>
+                <label class="checkbox-pill"><input type="checkbox" id="link-chk-region" checked /> المحافظة والمديرية</label>
+                <label class="checkbox-pill"><input type="checkbox" id="link-chk-location" checked /> الموقع التفصيلي</label>
+                <label class="checkbox-pill"><input type="checkbox" id="link-chk-description" checked /> وصف الاحتياج والكمية</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="link-notes">ملاحظات إضافية للتنسيق (اختياري)</label>
+              <input type="text" id="link-notes" placeholder="مثال: يرجى التواصل قبل التوجه للموقع..." />
+            </div>
+
+            <div class="form-group">
+              <label for="link-preview-text">معاينة بطاقة البيانات المنسقة</label>
+              <textarea id="link-preview-text" rows="6" readonly class="linking-preview-textarea"></textarea>
+            </div>
+
+            <div class="linking-actions">
+              <button type="button" class="btn btn-primary" id="link-send-inapp-btn">إرسال كإشعار داخل التطبيق</button>
+              <button type="button" class="btn btn-secondary" id="link-copy-card-btn">نسخ بطاقة البيانات المنسقة</button>
+              <button type="button" class="btn btn-whatsapp" id="link-whatsapp-btn">إرسال عبر واتساب</button>
+            </div>
+          </div>
+
+          <h3 style="margin-top:20px;margin-bottom:10px;font-size:1rem;">سجل عمليات الربط السابقة</h3>
+          <div id="admin-links-history" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section" data-admin-section="reports">
           <div class="admin-section-head">
             <h2>البلاغات الإدارية</h2>
             <div class="admin-filter-bar">
@@ -870,7 +943,7 @@
           <div id="admin-reports-list" class="admin-list"></div>
         </div>
 
-        <div class="admin-section">
+        <div class="admin-section" data-admin-section="reports">
           <h2>سجل التدقيق الإداري</h2>
           <div id="admin-audit-list" class="admin-list"></div>
         </div>
@@ -1009,6 +1082,75 @@
           <button type="button" class="btn btn-ghost" id="cancel-report-btn">إلغاء</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة وتعديل بيانات العضو وصلاحياته (للمدير) -->
+  <div id="admin-member-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="admin-member-modal-title">
+      <button type="button" class="modal-close" id="close-admin-member-modal" aria-label="إغلاق">×</button>
+      <h2 id="admin-member-modal-title">معاينة وتعديل بيانات العضو والصلاحيات</h2>
+      <p class="section-sub" id="admin-member-email-info" style="margin-bottom:14px;"></p>
+
+      <form id="admin-member-form" novalidate>
+        <input type="hidden" id="admin-member-id" value="" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="admin-member-name">الاسم الكامل <span class="req">*</span></label>
+            <input type="text" id="admin-member-name" required />
+          </div>
+          <div class="form-group">
+            <label for="admin-member-phone">رقم الجوال</label>
+            <input type="tel" id="admin-member-phone" dir="ltr" placeholder="+96777xxxxxxx" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="admin-member-gov">المحافظة</label>
+            <select id="admin-member-gov"></select>
+          </div>
+          <div class="form-group">
+            <label for="admin-member-district">المديرية</label>
+            <select id="admin-member-district"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="admin-member-role">نوع الحساب / الدور</label>
+            <select id="admin-member-role">
+              <option value="user">مستخدم عادي</option>
+              <option value="donor">متبرع</option>
+              <option value="volunteer">متطوع</option>
+              <option value="admin">مدير النظام</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="admin-member-status">حالة الحساب</label>
+            <select id="admin-member-status">
+              <option value="active">نشط</option>
+              <option value="suspended">موقوف</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions" style="margin-bottom:18px;">
+          <button type="submit" class="btn btn-primary" id="admin-member-save-btn">حفظ بيانات العضو</button>
+        </div>
+      </form>
+
+      <hr class="modal-divider" />
+
+      <div class="permissions-panel">
+        <h3>الصلاحيات الدقيقة للعضو</h3>
+        <p class="section-sub" style="margin-bottom:10px;">فعّل أو عطّل الصلاحيات الخاصة لهذا العضو. (مدير النظام يمتلك جميع الصلاحيات تلقائيًا).</p>
+        <div id="admin-member-permissions-list" class="permissions-toggle-list"></div>
+        <div class="form-actions" style="margin-top:12px;">
+          <button type="button" class="btn btn-secondary" id="admin-member-save-perms-btn">حفظ الصلاحيات</button>
+          <button type="button" class="btn btn-ghost" id="cancel-admin-member-btn">إغلاق</button>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -1818,3 +1818,183 @@ textarea {
   display: block;
   margin-bottom: 3px;
 }
+
+/* ==========================================================================
+   المرحلة الثالثة عشرة: إدارة الأعضاء، الصلاحيات، اعتماد المساهمات، وربط المتبرعين
+   ========================================================================== */
+.admin-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.modal-card-wide {
+  max-width: 660px;
+}
+
+.modal-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+
+.permissions-panel h3 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.permissions-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.permission-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.permission-toggle-row span {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.permission-toggle-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.permission-toggle-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.notif-contrib-details {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(40, 125, 96, 0.05);
+  border: 1px solid rgba(40, 125, 96, 0.2);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.notif-contrib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.notif-contrib-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.notif-contrib-box strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.notif-contrib-box div {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.notif-contrib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.linking-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.linking-fields-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.linking-fields-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.linking-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.linking-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.checkbox-pill input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+
+.linking-preview-textarea {
+  font-family: inherit;
+  background: var(--bg);
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.linking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-whatsapp {
+  background: #25d366;
+  color: #fff;
+  border: 1px solid #20bd5a;
+}
+
+.btn-whatsapp:hover {
+  background: #1ebe5b;
+}

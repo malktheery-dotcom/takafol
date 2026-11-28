@@ -345,6 +345,34 @@
     admin: 'مدير النظام'
   };
 
+  const PERMISSION_DEFINITIONS = [
+    {
+      key: 'can_view_contribution_alerts',
+      label: 'إمكانية الاطلاع على إشعارات المساهمات',
+      description: 'استلام إشعارات طلبات المساهمة الفورية مع كامل بيانات صاحب الحاجة والقدرة على اعتمادها أو رفضها.'
+    },
+    {
+      key: 'can_link_donors_needs',
+      label: 'ربط المتبرعين بأصحاب الاحتياج',
+      description: 'الوصول إلى أداة الربط الذكي وإرسال بطاقات البيانات المنسقة للمتبرعين.'
+    },
+    {
+      key: 'can_manage_needs',
+      label: 'إدارة ومراجعة الاحتياجات',
+      description: 'متابعة طلبات الاحتياجات ومراجعة حالاتها.'
+    },
+    {
+      key: 'can_manage_donations',
+      label: 'إدارة التبرعات',
+      description: 'متابعة التبرعات المعروضة وحالات التسليم.'
+    },
+    {
+      key: 'can_view_reports',
+      label: 'الاطلاع على البلاغات',
+      description: 'عرض البلاغات الإدارية ومتابعتها.'
+    }
+  ];
+
   const authState = {
     user: null,
     profile: null,
@@ -354,6 +382,11 @@
 
   function isAdmin() {
     return authState.profile?.role === 'admin';
+  }
+
+  function hasPermission(permKey) {
+    if (isAdmin()) return true;
+    return Boolean(authState.profile?.permissions?.[permKey] === true);
   }
 
   function requireAuth(actionMessage = 'يرجى تسجيل الدخول أولًا للمتابعة.') {
@@ -459,6 +492,8 @@
     'id, user_id, display_name, region, volunteer_type, availability, created_at';
   const PROFILE_COLUMNS =
     'id, full_name, phone, governorate, district, role, created_at, updated_at';
+  const PROFILE_COLUMNS_EXTENDED =
+    'id, full_name, phone, phone_verified, governorate, district, role, account_status, permissions, created_at, updated_at';
 
   async function fetchAuthorizedLocation(rpcName, paramKey, recordId) {
     if (!window.supabaseClient || !authState.user || !recordId) return '';
@@ -881,12 +916,21 @@
   }
 
   const adminState = {
+    activeTab: 'all',
     users: [],
+    membersExtendedReady: true,
     claims: [],
     reports: [],
     reportsReady: true,
     auditLogs: [],
     auditReady: true,
+    linkingReady: true,
+    linking: {
+      donors: [],
+      donations: [],
+      needs: [],
+      links: []
+    },
     filters: {
       donationsSearch: '',
       donationsFilter: 'all',
@@ -905,51 +949,79 @@
   }
 
   async function loadAdminCloudData() {
-    if (!window.supabaseClient || !isAdmin()) {
+    if (!window.supabaseClient || (!isAdmin() && !hasPermission('can_link_donors_needs'))) {
       adminState.users = [];
       adminState.claims = [];
       adminState.reports = [];
       adminState.auditLogs = [];
+      adminState.linking = { donors: [], donations: [], needs: [], links: [] };
       return;
     }
 
     try {
-      const [usersRes, claimsRes, reportsRes, auditRes] = await Promise.all([
-        window.supabaseClient
-          .from('profiles')
-          .select('id, full_name, governorate, district, role, created_at')
-          .order('created_at', { ascending: false }),
-        window.supabaseClient
-          .from('donation_claims')
-          .select('id, status, quantity_requested'),
-        window.supabaseClient
-          .from('reports')
-          .select('id, reporter_id, target_type, target_id, reason, details, status, admin_action, reviewed_by, reviewed_at, created_at')
-          .order('created_at', { ascending: false }),
-        window.supabaseClient
-          .from('audit_logs')
-          .select('id, actor_id, action, target_table, target_id, details, created_at')
-          .order('created_at', { ascending: false })
-          .limit(50)
-      ]);
+      if (isAdmin()) {
+        const [membersRpcRes, claimsRes, reportsRes, auditRes] = await Promise.all([
+          window.supabaseClient.rpc('admin_list_members'),
+          window.supabaseClient
+            .from('donation_claims')
+            .select('id, status, quantity_requested'),
+          window.supabaseClient
+            .from('reports')
+            .select('id, reporter_id, target_type, target_id, reason, details, status, admin_action, reviewed_by, reviewed_at, created_at')
+            .order('created_at', { ascending: false }),
+          window.supabaseClient
+            .from('audit_logs')
+            .select('id, actor_id, action, target_table, target_id, details, created_at')
+            .order('created_at', { ascending: false })
+            .limit(50)
+        ]);
 
-      adminState.users = !usersRes.error && Array.isArray(usersRes.data) ? usersRes.data : [];
-      adminState.claims = !claimsRes.error && Array.isArray(claimsRes.data) ? claimsRes.data : [];
+        if (membersRpcRes.error) {
+          adminState.membersExtendedReady = false;
+          const fallbackUsersRes = await window.supabaseClient
+            .from('profiles')
+            .select('id, full_name, phone, governorate, district, role, created_at')
+            .order('created_at', { ascending: false });
+          adminState.users = !fallbackUsersRes.error && Array.isArray(fallbackUsersRes.data) ? fallbackUsersRes.data : [];
+        } else {
+          adminState.membersExtendedReady = true;
+          adminState.users = Array.isArray(membersRpcRes.data) ? membersRpcRes.data : [];
+        }
 
-      if (isMissingRelationError(reportsRes.error)) {
-        adminState.reportsReady = false;
-        adminState.reports = [];
-      } else {
-        adminState.reportsReady = true;
-        adminState.reports = !reportsRes.error && Array.isArray(reportsRes.data) ? reportsRes.data : [];
+        adminState.claims = !claimsRes.error && Array.isArray(claimsRes.data) ? claimsRes.data : [];
+
+        if (isMissingRelationError(reportsRes.error)) {
+          adminState.reportsReady = false;
+          adminState.reports = [];
+        } else {
+          adminState.reportsReady = true;
+          adminState.reports = !reportsRes.error && Array.isArray(reportsRes.data) ? reportsRes.data : [];
+        }
+
+        if (isMissingRelationError(auditRes.error)) {
+          adminState.auditReady = false;
+          adminState.auditLogs = [];
+        } else {
+          adminState.auditReady = true;
+          adminState.auditLogs = !auditRes.error && Array.isArray(auditRes.data) ? auditRes.data : [];
+        }
       }
 
-      if (isMissingRelationError(auditRes.error)) {
-        adminState.auditReady = false;
-        adminState.auditLogs = [];
-      } else {
-        adminState.auditReady = true;
-        adminState.auditLogs = !auditRes.error && Array.isArray(auditRes.data) ? auditRes.data : [];
+      if (isAdmin() || hasPermission('can_link_donors_needs')) {
+        const linkingRes = await window.supabaseClient.rpc('admin_get_linking_data');
+        if (linkingRes.error) {
+          adminState.linkingReady = false;
+          adminState.linking = { donors: [], donations: [], needs: [], links: [] };
+        } else {
+          adminState.linkingReady = true;
+          const d = linkingRes.data || {};
+          adminState.linking = {
+            donors: Array.isArray(d.donors) ? d.donors : [],
+            donations: Array.isArray(d.donations) ? d.donations : [],
+            needs: Array.isArray(d.needs) ? d.needs : [],
+            links: Array.isArray(d.links) ? d.links : []
+          };
+        }
       }
     } catch (err) {
       console.error('Error loading admin data:', err);
@@ -1841,7 +1913,7 @@
   }
 
   function updateAuthHeaderAndGuards() {
-    const adminAllowed = isAdmin();
+    const adminAllowed = isAdmin() || hasPermission('can_link_donors_needs');
     const navAdminBtn = document.getElementById('nav-admin-btn');
     const accountAdminBtn = document.getElementById('account-admin-btn');
     const headerAuthBtn = document.getElementById('header-auth-btn');
@@ -2096,11 +2168,66 @@
             .map((n) => {
               const timeStr = n.created_at ? String(n.created_at).replace('T', ' ').slice(0, 16) : '';
               const convId = n.related_type === 'conversation' ? n.related_id : n.metadata?.conversation_id;
+              const isContribApproval =
+                n.type === 'contribution_approval_request' ||
+                (n.related_type === 'need_contribution' && n.metadata?.need);
+              const meta = n.metadata || {};
+              const contribId = meta.contribution_id || n.related_id || '';
+              const contribStatus = meta.contribution_status || 'pending';
+              const reqInfo = meta.requester || {};
+              const contribInfo = meta.contributor || {};
+              const needInfo = meta.need || {};
+
+              let extraHtml = '';
+              if (isContribApproval) {
+                const statusBadge =
+                  contribStatus === 'approved'
+                    ? '<span class="badge badge-primary">تمت الموافقة والاعتماد</span>'
+                    : contribStatus === 'rejected'
+                      ? '<span class="badge badge-danger">مرفوضة</span>'
+                      : '<span class="badge badge-secondary">بانتظار الاعتماد</span>';
+
+                extraHtml = `
+                  <div class="notif-contrib-details">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <strong>تفاصيل طلب المساهمة (${escapeHtml(String(meta.amount || 1))})</strong>
+                      ${statusBadge}
+                    </div>
+                    <div class="notif-contrib-grid">
+                      <div class="notif-contrib-box">
+                        <strong>بيانات صاحب طلب الاحتياج</strong>
+                        <div>الاسم: ${escapeHtml(reqInfo.full_name || 'غير محدد')}</div>
+                        <div>الجوال: <span dir="ltr">${escapeHtml(reqInfo.phone || 'غير متوفر')}</span></div>
+                        ${reqInfo.email ? `<div>البريد: <span dir="ltr">${escapeHtml(reqInfo.email)}</span></div>` : ''}
+                        <div>المنطقة: ${escapeHtml(needInfo.governorate || '')}${needInfo.district ? ` - ${escapeHtml(needInfo.district)}` : ''}</div>
+                        ${needInfo.location_details ? `<div>الموقع التفصيلي: ${escapeHtml(needInfo.location_details)}</div>` : ''}
+                      </div>
+                      <div class="notif-contrib-box">
+                        <strong>تفاصيل الاحتياج والمتبرع</strong>
+                        <div>الاحتياج: ${escapeHtml(needInfo.title || '')} (${escapeHtml(needInfo.type || '')})</div>
+                        <div>الوصف: ${escapeHtml(needInfo.description || '')}</div>
+                        <div>الأولوية: ${escapeHtml(needInfo.urgency || '')} — الكمية: ${escapeHtml(String(needInfo.fulfilled_quantity || 0))}/${escapeHtml(String(needInfo.quantity || 0))}</div>
+                        <div>المتبرع المساهم: ${escapeHtml(contribInfo.full_name || 'متبرع')} (${escapeHtml(contribInfo.phone || 'بدون رقم')})</div>
+                      </div>
+                    </div>
+                    ${
+                      contribStatus === 'pending' && (isAdmin() || hasPermission('can_view_contribution_alerts'))
+                        ? `<div class="notif-contrib-actions">
+                            <button type="button" class="btn btn-primary btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="approved">موافقة واعتماد المساهمة</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="rejected">رفض المساهمة</button>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                `;
+              }
+
               return `
                 <div class="notif-item ${n.is_read ? '' : 'is-unread'}">
                   <div class="notif-item-body">
                     <strong>${escapeHtml(n.title)}</strong>
                     <p>${escapeHtml(n.message)}</p>
+                    ${extraHtml}
                     <small class="muted-text">${escapeHtml(timeStr)}</small>
                   </div>
                   <div class="notif-item-actions">
@@ -2122,12 +2249,37 @@
     const adminReports = document.getElementById('admin-reports-list');
     const adminAudit = document.getElementById('admin-audit-list');
 
-    if (!isAdmin()) {
+    const canAccessAdmin = isAdmin();
+    const canAccessLinking = isAdmin() || hasPermission('can_link_donors_needs');
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.adminTab === adminState.activeTab);
+    });
+
+    document.querySelectorAll('[data-admin-section]').forEach((sec) => {
+      const secType = sec.dataset.adminSection;
+      const tabMatch = adminState.activeTab === 'all' || adminState.activeTab === secType;
+      if (secType === 'linking') {
+        sec.hidden = !(tabMatch && canAccessLinking);
+      } else {
+        sec.hidden = !(tabMatch && canAccessAdmin);
+      }
+    });
+
+    if (!canAccessAdmin && !canAccessLinking) {
       if (adminDonations) adminDonations.innerHTML = '<div class="empty-state">غير مصرح لك بالوصول إلى لوحة الإدارة.</div>';
       if (adminNeeds) adminNeeds.innerHTML = '';
       if (adminUsers) adminUsers.innerHTML = '';
       if (adminReports) adminReports.innerHTML = '';
       if (adminAudit) adminAudit.innerHTML = '';
+      return;
+    }
+
+    if (canAccessLinking) {
+      renderAdminLinking();
+    }
+
+    if (!canAccessAdmin) {
       return;
     }
 
@@ -2224,7 +2376,7 @@
       const filteredUsers = adminState.users.filter((u) => {
         if (roleFilter !== 'all' && u.role !== roleFilter) return false;
         if (userQuery) {
-          const hay = `${u.full_name || ''} ${u.governorate || ''} ${u.district || ''}`.toLowerCase();
+          const hay = `${u.full_name || ''} ${u.phone || ''} ${u.email || ''} ${u.governorate || ''} ${u.district || ''} ${ROLE_LABELS[u.role] || u.role || ''}`.toLowerCase();
           if (!hay.includes(userQuery)) return false;
         }
         return true;
@@ -2232,18 +2384,33 @@
 
       adminUsers.innerHTML = filteredUsers.length
         ? filteredUsers
-            .map(
-              (u) => `
-              <div class="admin-row">
+            .map((u) => {
+              const perms = u.permissions || {};
+              const activePermLabels = PERMISSION_DEFINITIONS
+                .filter((p) => u.role === 'admin' || perms[p.key] === true)
+                .map((p) => p.label);
+              const isSuspended = u.account_status === 'suspended';
+
+              return `
+              <div class="admin-row ${isSuspended ? 'is-hidden' : ''}">
                 <div>
                   <strong>${escapeHtml(u.full_name || 'مستخدم بدون اسم')}</strong>
                   <div class="card-meta">
                     <span class="badge badge-primary">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span>
+                    <span class="badge ${isSuspended ? 'badge-danger' : 'badge-secondary'}">${isSuspended ? 'موقوف' : 'نشط'}</span>
+                    ${u.phone ? `<span dir="ltr">📱 ${escapeHtml(u.phone)}</span>` : ''}
+                    ${u.email ? `<span dir="ltr">✉️ ${escapeHtml(u.email)}</span>` : ''}
                     ${u.governorate ? `<span>📍 ${escapeHtml(u.governorate)}${u.district ? ` - ${escapeHtml(u.district)}` : ''}</span>` : ''}
                     <span>تاريخ التسجيل: ${u.created_at ? escapeHtml(u.created_at.slice(0, 10)) : '—'}</span>
                   </div>
+                  ${
+                    activePermLabels.length
+                      ? `<small class="hint">الصلاحيات: ${escapeHtml(activePermLabels.join(' • '))}</small>`
+                      : '<small class="hint">لا توجد صلاحيات إضافية مفعّلة.</small>'
+                  }
                 </div>
                 <div class="admin-controls">
+                  <button type="button" class="btn btn-secondary btn-sm" data-admin-edit-member="${escapeHtml(u.id)}">معاينة وتعديل / الصلاحيات</button>
                   <select aria-label="تغيير دور المستخدم" data-admin-user-role="${escapeHtml(u.id)}">
                     ${Object.entries(ROLE_LABELS)
                       .map(([val, label]) => `<option value="${escapeHtml(val)}" ${u.role === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
@@ -2251,8 +2418,8 @@
                   </select>
                 </div>
               </div>
-            `
-            )
+            `;
+            })
             .join('')
         : '<div class="empty-state">لا يوجد مستخدمون مطابقون للتصفية الحالية.</div>';
     }
@@ -2322,6 +2489,341 @@
               .join('')
           : '<div class="empty-state">لا توجد سجلات تدقيق بعد.</div>';
       }
+    }
+  }
+
+  function openAdminMemberModal(userId) {
+    if (!isAdmin()) return;
+    const member = adminState.users.find((u) => u.id === userId);
+    if (!member) {
+      showToast('تعذر العثور على بيانات العضو.', 'error');
+      return;
+    }
+
+    const modal = document.getElementById('admin-member-modal');
+    if (!modal) return;
+
+    document.getElementById('admin-member-id').value = member.id;
+    document.getElementById('admin-member-name').value = member.full_name || '';
+    document.getElementById('admin-member-phone').value = member.phone || '';
+    document.getElementById('admin-member-role').value = member.role || 'user';
+    document.getElementById('admin-member-status').value = member.account_status || 'active';
+
+    const emailInfo = document.getElementById('admin-member-email-info');
+    if (emailInfo) {
+      emailInfo.textContent = member.email
+        ? `البريد الإلكتروني المسجل: ${member.email}`
+        : 'حساب مسجل برقم الجوال (بدون بريد إلكتروني خارجي)';
+    }
+
+    const govSel = document.getElementById('admin-member-gov');
+    const distSel = document.getElementById('admin-member-district');
+    if (govSel && distSel) {
+      populateGovernorates(govSel, false);
+      govSel.value = member.governorate || '';
+      populateDistricts(govSel.value, distSel, false);
+      distSel.value = member.district || '';
+    }
+
+    const permsContainer = document.getElementById('admin-member-permissions-list');
+    if (permsContainer) {
+      const memberPerms = member.permissions || {};
+      permsContainer.innerHTML = PERMISSION_DEFINITIONS.map((perm) => {
+        const checked = member.role === 'admin' || memberPerms[perm.key] === true;
+        return `
+          <label class="permission-toggle-row">
+            <div>
+              <span>${escapeHtml(perm.label)}</span>
+              <small>${escapeHtml(perm.description)}</small>
+            </div>
+            <input type="checkbox" data-member-perm-key="${escapeHtml(perm.key)}" ${checked ? 'checked' : ''} ${member.role === 'admin' ? 'disabled' : ''} />
+          </label>
+        `;
+      }).join('');
+    }
+
+    modal.hidden = false;
+  }
+
+  function closeAdminMemberModal() {
+    const modal = document.getElementById('admin-member-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  async function handleAdminMemberSave(e) {
+    e.preventDefault();
+    if (!isAdmin() || !ensureCloudClient()) return;
+
+    const targetId = document.getElementById('admin-member-id').value;
+    const fullName = document.getElementById('admin-member-name').value.trim();
+    const rawPhone = document.getElementById('admin-member-phone').value.trim();
+    const governorate = document.getElementById('admin-member-gov').value;
+    const district = document.getElementById('admin-member-district').value;
+    const role = document.getElementById('admin-member-role').value;
+    const accountStatus = document.getElementById('admin-member-status').value;
+
+    if (!fullName) {
+      showToast('يرجى إدخال الاسم الكامل للعضو.', 'error');
+      return;
+    }
+
+    let formattedPhone = '';
+    if (rawPhone) {
+      const phoneCheck = normalizePhoneNumber(rawPhone);
+      if (!phoneCheck.valid) {
+        showToast(phoneCheck.error, 'error');
+        return;
+      }
+      formattedPhone = phoneCheck.formatted;
+    }
+
+    const btn = document.getElementById('admin-member-save-btn');
+    if (btn) btn.disabled = true;
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_update_member_profile', {
+        p_target_user_id: targetId,
+        p_full_name: fullName,
+        p_phone: formattedPhone,
+        p_governorate: governorate,
+        p_district: district,
+        p_role: role,
+        p_account_status: accountStatus
+      });
+
+      if (error) {
+        showToast(`تعذر حفظ بيانات العضو: ${error.message}`, 'error');
+        return;
+      }
+
+      showToast('تم تحديث بيانات العضو بنجاح.', 'success');
+      await loadAdminCloudData();
+      renderAdmin();
+      openAdminMemberModal(targetId);
+    } catch (err) {
+      console.error('handleAdminMemberSave error:', err);
+      notifyCloudError();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function handleAdminMemberSavePermissions() {
+    if (!isAdmin() || !ensureCloudClient()) return;
+    const targetId = document.getElementById('admin-member-id').value;
+    if (!targetId) return;
+
+    const permissionsPayload = {};
+    document.querySelectorAll('[data-member-perm-key]').forEach((chk) => {
+      permissionsPayload[chk.dataset.memberPermKey] = Boolean(chk.checked);
+    });
+
+    const btn = document.getElementById('admin-member-save-perms-btn');
+    if (btn) btn.disabled = true;
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_set_member_permissions', {
+        p_target_user_id: targetId,
+        p_permissions: permissionsPayload
+      });
+
+      if (error) {
+        showToast(`تعذر حفظ الصلاحيات: ${error.message}`, 'error');
+        return;
+      }
+
+      showToast('تم حفظ صلاحيات العضو بنجاح.', 'success');
+      await loadAdminCloudData();
+      renderAdmin();
+    } catch (err) {
+      console.error('handleAdminMemberSavePermissions error:', err);
+      notifyCloudError();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function renderAdminLinking() {
+    const donorSel = document.getElementById('link-donor-select');
+    const donationSel = document.getElementById('link-donation-select');
+    const needSel = document.getElementById('link-need-select');
+    const historyEl = document.getElementById('admin-links-history');
+    if (!donorSel || !donationSel || !needSel) return;
+
+    const prevDonor = donorSel.value;
+    const prevDonation = donationSel.value;
+    const prevNeed = needSel.value;
+
+    const donors = adminState.linking.donors || [];
+    const donations = adminState.linking.donations || [];
+    const needs = adminState.linking.needs || [];
+
+    donorSel.innerHTML =
+      '<option value="">-- اختر متبرعًا --</option>' +
+      donors
+        .map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.full_name)} ${d.phone ? `(${escapeHtml(d.phone)})` : ''} — ${escapeHtml(ROLE_LABELS[d.role] || d.role)}</option>`)
+        .join('');
+    if (prevDonor) donorSel.value = prevDonor;
+
+    const filteredDonations = prevDonor ? donations.filter((don) => don.donor_id === prevDonor) : donations;
+    const donationsToShow = filteredDonations.length ? filteredDonations : donations;
+    donationSel.innerHTML =
+      '<option value="">-- بدون تبرع محدد --</option>' +
+      donationsToShow
+        .map((don) => `<option value="${escapeHtml(don.id)}">${escapeHtml(don.title)} (${escapeHtml(don.type)} - ${escapeHtml(don.governorate)})</option>`)
+        .join('');
+    if (prevDonation) donationSel.value = prevDonation;
+
+    needSel.innerHTML =
+      '<option value="">-- اختر احتياجًا --</option>' +
+      needs
+        .map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.title)} — ${escapeHtml(n.requester_name)} (${escapeHtml(n.governorate)} - ${escapeHtml(n.status)})</option>`)
+        .join('');
+    if (prevNeed) needSel.value = prevNeed;
+
+    updateLinkingPreview();
+
+    if (historyEl) {
+      if (!adminState.linkingReady) {
+        historyEl.innerHTML = '<div class="empty-state">أداة الربط تتطلب تنفيذ ملف <code>supabase/phase13_admin_members_contributions_linking.sql</code> في قاعدة البيانات.</div>';
+        return;
+      }
+      const links = adminState.linking.links || [];
+      historyEl.innerHTML = links.length
+        ? links
+            .map((l) => {
+              const chLabel = l.delivery_channel === 'whatsapp' ? 'واتساب' : l.delivery_channel === 'copy' ? 'نسخ' : 'إشعار داخل التطبيق';
+              return `
+                <div class="admin-row">
+                  <div>
+                    <strong>ربط: ${escapeHtml(l.donor_name || 'متبرع')} ← ${escapeHtml(l.need_title || 'احتياج')}</strong>
+                    <div class="card-meta">
+                      <span>صاحب الحاجة: ${escapeHtml(l.requester_name || '—')}</span>
+                      <span class="badge badge-secondary">${escapeHtml(chLabel)}</span>
+                      <span>${l.created_at ? escapeHtml(l.created_at.replace('T', ' ').slice(0, 16)) : ''}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')
+        : '<div class="empty-state">لا توجد عمليات ربط مسجلة بعد.</div>';
+    }
+  }
+
+  function getSelectedLinkingFields() {
+    return {
+      name: Boolean(document.getElementById('link-chk-name')?.checked),
+      phone: Boolean(document.getElementById('link-chk-phone')?.checked),
+      region: Boolean(document.getElementById('link-chk-region')?.checked),
+      location: Boolean(document.getElementById('link-chk-location')?.checked),
+      description: Boolean(document.getElementById('link-chk-description')?.checked)
+    };
+  }
+
+  function buildLinkingCardText() {
+    const needId = document.getElementById('link-need-select')?.value;
+    const donationId = document.getElementById('link-donation-select')?.value;
+    const notes = document.getElementById('link-notes')?.value.trim() || '';
+    const need = (adminState.linking.needs || []).find((n) => n.id === needId);
+    if (!need) return '';
+
+    const fields = getSelectedLinkingFields();
+    const lines = ['🤝 *بطاقة تنسيق وربط إنساني - منصة تكافل*'];
+    lines.push(`📌 *الاحتياج:* ${need.title} (${need.type})`);
+
+    if (donationId) {
+      const don = (adminState.linking.donations || []).find((d) => d.id === donationId);
+      if (don) lines.push(`🎁 *التبرع المرتبط:* ${don.title}`);
+    }
+
+    if (fields.name) {
+      lines.push(`👤 *صاحب الحاجة:* ${need.requester_name || 'غير محدد'}`);
+    }
+    if (fields.phone) {
+      lines.push(`📱 *رقم الجوال:* ${need.requester_phone || 'غير متوفر'}`);
+    }
+    if (fields.region) {
+      lines.push(`📍 *المنطقة:* ${need.governorate}${need.district ? ` - ${need.district}` : ''}`);
+    }
+    if (fields.location && need.location_details) {
+      lines.push(`🗺️ *الموقع التفصيلي:* ${need.location_details}`);
+    }
+    if (fields.description) {
+      const remaining = Math.max(0, Number(need.quantity || 0) - Number(need.fulfilled_quantity || 0));
+      lines.push(`📝 *التفاصيل:* ${need.description || ''}`);
+      lines.push(`🔢 *الكمية المتبقية المطلوبة:* ${remaining} من ${need.quantity}`);
+    }
+    if (notes) {
+      lines.push(`💬 *ملاحظات الإدارة:* ${notes}`);
+    }
+    return lines.join('\n');
+  }
+
+  function updateLinkingPreview() {
+    const previewEl = document.getElementById('link-preview-text');
+    if (!previewEl) return;
+    previewEl.value = buildLinkingCardText();
+  }
+
+  async function handleAdminCreateLink(channel) {
+    if (!ensureCloudClient()) return;
+    if (!isAdmin() && !hasPermission('can_link_donors_needs')) {
+      showToast('غير مصرح لك بتنفيذ عمليات الربط.', 'error');
+      return;
+    }
+
+    const donorId = document.getElementById('link-donor-select')?.value;
+    const needId = document.getElementById('link-need-select')?.value;
+    const donationId = document.getElementById('link-donation-select')?.value || null;
+    const notes = document.getElementById('link-notes')?.value.trim() || '';
+    const cardText = buildLinkingCardText();
+
+    if (!donorId || !needId) {
+      showToast('يرجى اختيار المتبرع وطلب الاحتياج أولًا.', 'error');
+      return;
+    }
+
+    const fields = getSelectedLinkingFields();
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_create_donor_need_link', {
+        p_donor_id: donorId,
+        p_need_id: needId,
+        p_donation_id: donationId,
+        p_shared_fields: fields,
+        p_formatted_card: cardText,
+        p_delivery_channel: channel,
+        p_notes: notes
+      });
+
+      if (error) {
+        showToast(`تعذر تسجيل عملية الربط: ${error.message}`, 'error');
+        return;
+      }
+
+      if (channel === 'copy') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(cardText);
+        }
+        showToast('تم نسخ بطاقة البيانات المنسقة وتسجيل الربط بنجاح.', 'success');
+      } else if (channel === 'whatsapp') {
+        const donor = (adminState.linking.donors || []).find((d) => d.id === donorId);
+        const rawPhone = (donor?.phone || '').replace(/[^\d]/g, '');
+        const waUrl = rawPhone
+          ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(cardText)}`
+          : `https://wa.me/?text=${encodeURIComponent(cardText)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        showToast('تم تسجيل الربط وفتح واتساب لإرسال البطاقة.', 'success');
+      } else {
+        showToast('تم ربط المتبرع وإرسال بطاقة البيانات كإشعار داخل التطبيق!', 'success');
+      }
+
+      await loadAdminCloudData();
+      renderAdminLinking();
+    } catch (err) {
+      console.error('handleAdminCreateLink error:', err);
+      notifyCloudError();
     }
   }
 
@@ -2604,7 +3106,7 @@
     }
   }
 
-  // المساهمة الجزئية في إكمال الاحتياج (مع منع تجاوز الكمية المطلوبة)
+  // المساهمة الجزئية في إكمال الاحتياج (تُرسل كطلب معلّق للمدير والمصرح لهم)
   async function contributeToNeed(needId) {
     if (!requireAuth('يرجى تسجيل الدخول أولًا للمساهمة في إكمال الاحتياج.')) return;
     if (!ensureCloudClient()) return;
@@ -2636,11 +3138,13 @@
         p_amount: amount
       });
       if (error) {
-        showToast(`تعذر تسجيل المساهمة: ${error.message}`, 'error');
+        showToast(`تعذر إرسال طلب المساهمة: ${error.message}`, 'error');
         return;
       }
 
-      if (data && data.status === 'اكتملت الحاجة') {
+      if (data && data.status === 'pending') {
+        showToast('تم إرسال طلب مساهمتك بنجاح وهو بانتظار موافقة واعتماد الإدارة! سيصلك إشعار بالنتيجة.', 'success');
+      } else if (data && data.status === 'اكتملت الحاجة') {
         showToast('بمساهمتك اكتملت هذه الحاجة بالكامل! جزاك الله خيرًا.', 'success');
       } else if (data) {
         const newRemaining = Number(data.quantity) - Number(data.fulfilled_quantity);
@@ -2649,6 +3153,44 @@
       await loadCloudState();
     } catch (err) {
       console.error('contributeToNeed error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function reviewNeedContribution(contributionId, decision) {
+    if (!ensureCloudClient()) return;
+    if (!isAdmin() && !hasPermission('can_view_contribution_alerts')) {
+      showToast('غير مصرح لك باعتماد أو رفض المساهمات.', 'error');
+      return;
+    }
+
+    let reviewNotes = '';
+    if (decision === 'rejected') {
+      const reason = window.prompt('أدخل سبب الرفض (اختياري):', '') ?? '';
+      reviewNotes = reason.trim();
+    }
+
+    try {
+      const { data, error } = await window.supabaseClient.rpc('review_need_contribution', {
+        p_contribution_id: contributionId,
+        p_decision: decision,
+        p_review_notes: reviewNotes
+      });
+      if (error) {
+        showToast(`تعذر معالجة المساهمة: ${error.message}`, 'error');
+        return;
+      }
+      showToast(
+        decision === 'approved'
+          ? 'تمت الموافقة على المساهمة واعتمادها وتحديث حالة الاحتياج!'
+          : 'تم رفض طلب المساهمة وإشعار المتبرع.',
+        'success'
+      );
+      await loadCloudState();
+      await loadCommunicationsCloudData();
+      renderCommunications();
+    } catch (err) {
+      console.error('reviewNeedContribution error:', err);
       notifyCloudError();
     }
   }
@@ -3315,8 +3857,93 @@
       const markNotifBtn = e.target.closest('[data-mark-notif-read]');
       if (markNotifBtn) {
         await markNotificationsRead([markNotifBtn.dataset.markNotifRead]);
+        return;
+      }
+
+      const reviewContribBtn = e.target.closest('[data-review-contribution]');
+      if (reviewContribBtn) {
+        await withButtonLoading(reviewContribBtn, () =>
+          reviewNeedContribution(reviewContribBtn.dataset.reviewContribution, reviewContribBtn.dataset.decision)
+        );
+        return;
+      }
+
+      const adminTabBtn = e.target.closest('[data-admin-tab]');
+      if (adminTabBtn) {
+        adminState.activeTab = adminTabBtn.dataset.adminTab || 'all';
+        renderAdmin();
+        return;
+      }
+
+      const editMemberBtn = e.target.closest('[data-admin-edit-member]');
+      if (editMemberBtn) {
+        openAdminMemberModal(editMemberBtn.dataset.adminEditMember);
+        return;
       }
     });
+
+    const closeAdminMemberBtn = document.getElementById('close-admin-member-modal');
+    if (closeAdminMemberBtn) closeAdminMemberBtn.addEventListener('click', closeAdminMemberModal);
+    const cancelAdminMemberBtn = document.getElementById('cancel-admin-member-btn');
+    if (cancelAdminMemberBtn) cancelAdminMemberBtn.addEventListener('click', closeAdminMemberModal);
+    const adminMemberForm = document.getElementById('admin-member-form');
+    if (adminMemberForm) adminMemberForm.addEventListener('submit', handleAdminMemberSave);
+    const adminSavePermsBtn = document.getElementById('admin-member-save-perms-btn');
+    if (adminSavePermsBtn) adminSavePermsBtn.addEventListener('click', handleAdminMemberSavePermissions);
+    const adminMemberGov = document.getElementById('admin-member-gov');
+    const adminMemberDist = document.getElementById('admin-member-district');
+    if (adminMemberGov && adminMemberDist) {
+      adminMemberGov.addEventListener('change', (e) => populateDistricts(e.target.value, adminMemberDist, false));
+    }
+
+    ['link-donor-select', 'link-donation-select', 'link-need-select', 'link-chk-name', 'link-chk-phone', 'link-chk-region', 'link-chk-location', 'link-chk-description'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', () => {
+          if (id === 'link-donor-select') {
+            renderAdminLinking();
+          } else {
+            updateLinkingPreview();
+          }
+        });
+      }
+    });
+    const linkNotesEl = document.getElementById('link-notes');
+    if (linkNotesEl) linkNotesEl.addEventListener('input', updateLinkingPreview);
+
+    const linkPresetFull = document.getElementById('link-preset-full');
+    if (linkPresetFull) {
+      linkPresetFull.addEventListener('click', () => {
+        ['link-chk-name', 'link-chk-phone', 'link-chk-region', 'link-chk-location', 'link-chk-description'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.checked = true;
+        });
+        updateLinkingPreview();
+      });
+    }
+
+    const linkPresetPartial = document.getElementById('link-preset-partial');
+    if (linkPresetPartial) {
+      linkPresetPartial.addEventListener('click', () => {
+        const setChk = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.checked = val;
+        };
+        setChk('link-chk-name', true);
+        setChk('link-chk-region', true);
+        setChk('link-chk-phone', false);
+        setChk('link-chk-location', false);
+        setChk('link-chk-description', false);
+        updateLinkingPreview();
+      });
+    }
+
+    const linkInAppBtn = document.getElementById('link-send-inapp-btn');
+    if (linkInAppBtn) linkInAppBtn.addEventListener('click', () => withButtonLoading(linkInAppBtn, () => handleAdminCreateLink('in_app')));
+    const linkCopyBtn = document.getElementById('link-copy-card-btn');
+    if (linkCopyBtn) linkCopyBtn.addEventListener('click', () => withButtonLoading(linkCopyBtn, () => handleAdminCreateLink('copy')));
+    const linkWaBtn = document.getElementById('link-whatsapp-btn');
+    if (linkWaBtn) linkWaBtn.addEventListener('click', () => withButtonLoading(linkWaBtn, () => handleAdminCreateLink('whatsapp')));
 
     // تغيير حالة الطلب أو دور المستخدم من لوحة الإدارة
     document.body.addEventListener('change', async (e) => {
@@ -3599,6 +4226,10 @@
       btn.addEventListener('click', () => switchAuthMethod(btn.dataset.authMethodForm, btn.dataset.method));
     });
 
+    switchAuthMethod('login', 'phone');
+    switchAuthMethod('signup', 'phone');
+    switchAuthMethod('reset', 'phone');
+
     initPasswordToggles();
     bindImageCompressionInput('donation-image', 'donation-image-status');
     bindImageCompressionInput('need-image', 'need-image-status');
@@ -3625,9 +4256,9 @@
   }
 
   const authMethodState = {
-    login: 'email',
-    signup: 'email',
-    reset: 'email',
+    login: 'phone',
+    signup: 'phone',
+    reset: 'phone',
     pendingSignupPhone: '',
     pendingSignupProfile: null,
     pendingResetPhone: ''
@@ -3779,11 +4410,21 @@
       return;
     }
 
-    const { data, error } = await window.supabaseClient
+    let { data, error } = await window.supabaseClient
       .from('profiles')
-      .select(PROFILE_COLUMNS)
+      .select(PROFILE_COLUMNS_EXTENDED)
       .eq('id', user.id)
       .maybeSingle();
+
+    if (error && String(error.message || '').includes('column')) {
+      const fallback = await window.supabaseClient
+        .from('profiles')
+        .select(PROFILE_COLUMNS)
+        .eq('id', user.id)
+        .maybeSingle();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       console.error('Profile load error:', error.message);
