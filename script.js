@@ -7,15 +7,14 @@
 
   const STORAGE_KEY = 'takafol_app_state_v1';
 
-  // المحافظات والمديريات (بيانات تجريبية لليمن)
-  const YEMEN_LOCATIONS = {
-    'حضرموت': ['المكلا', 'سيئون', 'تريم', 'الشحر', 'غيل باوزير'],
-    'عدن': ['المنصورة', 'خور مكسر', 'كريتر', 'الشيخ عثمان', 'التواهي'],
-    'صنعاء': ['السبعين', 'التحرير', 'معين', 'حدة', 'الوحدة'],
-    'تعز': ['القاهرة', 'المظفر', 'صالة', 'التربة'],
-    'إب': ['الظهار', 'المشنة', 'جبلة', 'يريم'],
-    'الحديدة': ['الحوك', 'الميناء', 'الحالي', 'باجل']
-  };
+  // المحافظات والمديريات (تُحمّل من الملف المستقل yemen-locations.js)
+  const YEMEN_LOCATIONS = (window.YEMEN_LOCATIONS && Object.keys(window.YEMEN_LOCATIONS).length > 0)
+    ? window.YEMEN_LOCATIONS
+    : {
+        'حضرموت': ['المكلا', 'سيئون', 'تريم', 'الشحر', 'غيل باوزير'],
+        'عدن': ['المنصورة', 'خور مكسر', 'صيرة (كريتر)', 'الشيخ عثمان', 'التواهي'],
+        'أمانة العاصمة': ['السبعين', 'التحرير', 'معين', 'الوحدة']
+      };
 
   const NEED_STATUSES = [
     'قيد المراجعة',
@@ -319,6 +318,7 @@
       interestStatus: null,
       reservedByUser: 0,
       deliveryConfirmed: false,
+      locationDetails: '',
       ...d,
       quantity: Math.max(1, Number(d.quantity) || 1),
       reservedQuantity: Math.max(0, Number(d.reservedQuantity) || 0),
@@ -329,6 +329,7 @@
   function normalizeNeed(n) {
     return {
       title: n.title || n.type || 'احتياج',
+      locationDetails: '',
       ...n,
       quantity: Math.max(1, Number(n.quantity) || 1),
       fulfilledQuantity: Math.max(0, Number(n.fulfilledQuantity) || 0)
@@ -381,9 +382,18 @@
     const msg = String(err.message || err.error_description || err || '').trim();
     if (!msg) return fallback;
     const lower = msg.toLowerCase();
-    if (lower.includes('invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    if (lower.includes('invalid login credentials')) return 'بيانات الدخول (البريد/الجوال أو كلمة المرور) غير صحيحة.';
     if (lower.includes('email not confirmed')) return 'يرجى تأكيد بريدك الإلكتروني أولًا ثم تسجيل الدخول.';
-    if (lower.includes('user already registered')) return 'هذا البريد الإلكتروني مسجل مسبقًا.';
+    if (lower.includes('phone not confirmed')) return 'يرجى تأكيد رقم الجوال عبر رمز التحقق (OTP) أولًا.';
+    if (lower.includes('user already registered') || lower.includes('phone_exists')) return 'هذا الحساب أو رقم الجوال مسجل مسبقًا.';
+    if (lower.includes('idx_profiles_unique_phone') || (lower.includes('duplicate key') && lower.includes('phone'))) {
+      return 'رقم الجوال هذا مستخدم بالفعل في حساب آخر.';
+    }
+    if (lower.includes('unsupported phone provider') || lower.includes('sms') || lower.includes('phone_provider')) {
+      return 'ميزة رسائل SMS غير مفعّلة في إعدادات Supabase Auth حاليًا. يرجى تفعيل مزود SMS من لوحة Supabase أو استخدام البريد الإلكتروني.';
+    }
+    if (lower.includes('otp') && lower.includes('expired')) return 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد.';
+    if (lower.includes('token') && lower.includes('invalid')) return 'رمز التحقق غير صحيح.';
     if (lower.includes('password should be at least')) return 'كلمة المرور يجب أن لا تقل عن 6 أحرف.';
     if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
       return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت.';
@@ -439,6 +449,38 @@
     }
   }
 
+  const PUBLIC_DONATION_COLUMNS =
+    'id, donor_id, title, type, description, quantity, reserved_quantity, governorate, district, delivery_method, expiry_date, image_url, hidden, delivery_confirmed, created_at, updated_at';
+  const PUBLIC_NEED_COLUMNS =
+    'id, title, type, description, quantity, fulfilled_quantity, governorate, district, urgency, status, allow_partial, image_url, hidden, created_at, updated_at, is_mine';
+  const NEED_PUBLIC_RETURN_COLUMNS =
+    'id, title, type, description, quantity, fulfilled_quantity, governorate, district, urgency, status, allow_partial, image_url, hidden, created_at, updated_at';
+  const VOLUNTEER_COLUMNS =
+    'id, user_id, display_name, region, volunteer_type, availability, created_at';
+  const PROFILE_COLUMNS =
+    'id, full_name, phone, governorate, district, role, created_at, updated_at';
+
+  async function fetchAuthorizedLocation(rpcName, paramKey, recordId) {
+    if (!window.supabaseClient || !authState.user || !recordId) return '';
+    try {
+      const { data, error } = await window.supabaseClient.rpc(rpcName, {
+        [paramKey]: recordId
+      });
+      if (error) return '';
+      return typeof data === 'string' ? data : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function fetchAuthorizedDonationLocation(donationId) {
+    return fetchAuthorizedLocation('get_authorized_donation_location', 'p_donation_id', donationId);
+  }
+
+  function fetchAuthorizedNeedLocation(needId) {
+    return fetchAuthorizedLocation('get_authorized_need_location', 'p_need_id', needId);
+  }
+
   function mapDbDonation(row, userClaimsMap) {
     const claim = userClaimsMap.get(row.id) || null;
     const isOwner = Boolean(authState.user && row.donor_id === authState.user.id);
@@ -455,6 +497,7 @@
       deliveryConfirmed: Boolean(row.delivery_confirmed) || (claim && claim.status === 'delivered'),
       governorate: row.governorate,
       district: row.district,
+      locationDetails: row.location_details || '',
       deliveryMethod: row.delivery_method,
       expiryDate: row.expiry_date,
       image: row.image_url || '',
@@ -474,6 +517,7 @@
       fulfilledQuantity: row.fulfilled_quantity || 0,
       governorate: row.governorate,
       district: row.district,
+      locationDetails: row.location_details || '',
       urgency: row.urgency,
       status: row.status,
       allowPartial: Boolean(row.allow_partial),
@@ -514,11 +558,22 @@
 
     cloudMeta.inFlightPromise = (async () => {
       try {
-        const [donRes, needRes, volRes] = await Promise.all([
-          window.supabaseClient.from('donations').select('*').order('created_at', { ascending: false }),
-          window.supabaseClient.from('public_needs').select('*').order('created_at', { ascending: false }),
-          window.supabaseClient.from('volunteers').select('*').order('created_at', { ascending: false })
+        let [donRes, needRes, volRes] = await Promise.all([
+          window.supabaseClient
+            .from('public_donations')
+            .select(PUBLIC_DONATION_COLUMNS)
+            .order('created_at', { ascending: false }),
+          window.supabaseClient.from('public_needs').select(PUBLIC_NEED_COLUMNS).order('created_at', { ascending: false }),
+          window.supabaseClient.from('volunteers').select(VOLUNTEER_COLUMNS).order('created_at', { ascending: false })
         ]);
+
+        // توافق احتياطي في حال لم يُنفَّذ phase11 بعد ولم يُنشأ public_donations
+        if (donRes.error && isMissingRelationError(donRes.error)) {
+          donRes = await window.supabaseClient
+            .from('donations')
+            .select(PUBLIC_DONATION_COLUMNS)
+            .order('created_at', { ascending: false });
+        }
 
         const userClaimsMap = new Map();
         if (authState.user) {
@@ -552,6 +607,20 @@
         }
         if (!needRes.error && Array.isArray(needRes.data)) {
           state.needs = needRes.data.map(mapDbNeed);
+          // جلب location_details للاحتياجات المصرح بها فقط (صاحب الطلب أو المدير) عبر الدالة الآمنة
+          if (authState.user) {
+            const authorizedNeeds = state.needs.filter((n) => n.isUserCreated || isAdminUser());
+            if (authorizedNeeds.length > 0) {
+              const locEntries = await Promise.all(
+                authorizedNeeds.map(async (n) => [n.id, await fetchAuthorizedNeedLocation(n.id)])
+              );
+              const privateLocMap = new Map(locEntries);
+              state.needs = state.needs.map((n) => ({
+                ...n,
+                locationDetails: privateLocMap.get(n.id) || ''
+              }));
+            }
+          }
         }
         if (!volRes.error && Array.isArray(volRes.data)) {
           state.volunteers = volRes.data.map(mapDbVolunteer);
@@ -1227,11 +1296,66 @@
     }
   }
 
-  // تعبئة قوائم المحافظات والمديريات
+  // تعبئة قوائم المحافظات والمديريات مع دعم البحث الفوري داخل القوائم
+  function resetSelectSearch(selectEl) {
+    if (!selectEl || !selectEl._searchInput) return;
+    selectEl._searchInput.value = '';
+    Array.from(selectEl.options).forEach((opt) => {
+      opt.hidden = false;
+    });
+  }
+
+  function enhanceSearchableSelect(selectEl, searchPlaceholder = 'ابحث بالاسم...') {
+    if (!selectEl || selectEl.dataset.searchEnhanced === '1') return;
+    selectEl.dataset.searchEnhanced = '1';
+
+    const parent = selectEl.parentNode;
+    if (!parent) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'searchable-select-wrap';
+    parent.insertBefore(wrap, selectEl);
+
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'select-search-input';
+    searchInput.placeholder = searchPlaceholder;
+    searchInput.setAttribute('aria-label', searchPlaceholder);
+    searchInput.autocomplete = 'off';
+
+    wrap.appendChild(searchInput);
+    wrap.appendChild(selectEl);
+    selectEl._searchInput = searchInput;
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      let firstMatchValue = null;
+      Array.from(selectEl.options).forEach((opt) => {
+        if (!opt.value || opt.value === 'all') {
+          opt.hidden = false;
+          return;
+        }
+        const matched = !q || opt.textContent.toLowerCase().includes(q);
+        opt.hidden = !matched;
+        if (matched && firstMatchValue === null) {
+          firstMatchValue = opt.value;
+        }
+      });
+
+      // إذا كان الخيار المحدد حاليًا مخفيًا ووجدت نتيجة مطابقة، حدّد أول نتيجة تلقائيًا وأطلق change
+      const selectedOpt = selectEl.options[selectEl.selectedIndex];
+      if (q && selectedOpt && selectedOpt.hidden && firstMatchValue !== null) {
+        selectEl.value = firstMatchValue;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  }
+
   function populateGovernorates(selectEl, includeAll = false) {
+    if (!selectEl) return;
     const current = selectEl.value;
     selectEl.innerHTML = includeAll
-      ? '<option value="all">كل المحافظات</option>'
+      ? '<option value="all">كل المحافظات (22 محافظة)</option>'
       : '<option value="">اختر المحافظة</option>';
 
     Object.keys(YEMEN_LOCATIONS).forEach((gov) => {
@@ -1244,12 +1368,15 @@
     if (current && [...selectEl.options].some((o) => o.value === current)) {
       selectEl.value = current;
     }
+    enhanceSearchableSelect(selectEl, 'ابحث عن المحافظة...');
+    resetSelectSearch(selectEl);
   }
 
   function populateDistricts(govValue, districtSelectEl, includeAll = false) {
+    if (!districtSelectEl) return;
     districtSelectEl.innerHTML = includeAll
-      ? '<option value="all">كل المناطق</option>'
-      : '<option value="">اختر المنطقة</option>';
+      ? '<option value="all">كل المديريات</option>'
+      : '<option value="">اختر المديرية</option>';
 
     if (govValue && govValue !== 'all' && YEMEN_LOCATIONS[govValue]) {
       YEMEN_LOCATIONS[govValue].forEach((dist) => {
@@ -1259,6 +1386,8 @@
         districtSelectEl.appendChild(opt);
       });
     }
+    enhanceSearchableSelect(districtSelectEl, 'ابحث عن المديرية...');
+    resetSelectSearch(districtSelectEl);
   }
 
   // حساب الكمية المتاحة والتحقق من الصلاحية
@@ -1355,27 +1484,187 @@
     return matches;
   }
 
-  // قراءة الصورة الاختيارية كـ Base64
-  function readOptionalImage(fileInput) {
+  // ضغط وتصغير الصور تلقائيًا قبل الرفع مع دعم صيغة WebP والحفاظ على نسبة الأبعاد
+  const IMAGE_TARGET_MAX_BYTES = 350 * 1024; // 350 كيلوبايت حد آمن ومناسب لـ Supabase
+  const IMAGE_MAX_DIMENSION = 1280;
+
+  function formatBytesLabel(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function estimateDataUrlBytes(dataUrl) {
+    const base64 = String(dataUrl.split(',')[1] || '');
+    return Math.ceil((base64.length * 3) / 4);
+  }
+
+  function detectWebpSupport() {
+    try {
+      const testCanvas = document.createElement('canvas');
+      testCanvas.width = 2;
+      testCanvas.height = 2;
+      return testCanvas.toDataURL('image/webp', 0.8).startsWith('data:image/webp');
+    } catch {
+      return false;
+    }
+  }
+
+  function compressImageFile(file) {
     return new Promise((resolve, reject) => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) {
-        resolve('');
-        return;
-      }
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       if (!allowedTypes.includes(file.type)) {
         reject(new Error('صيغة الصورة غير مدعومة، يرجى اختيار صورة JPG أو PNG أو WebP أو GIF.'));
         return;
       }
-      if (file.size > 1.5 * 1024 * 1024) {
-        reject(new Error('حجم الصورة كبير جدًا، يرجى اختيار صورة أصغر من 1.5 ميجابايت.'));
+
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        try {
+          const origW = img.naturalWidth || img.width;
+          const origH = img.naturalHeight || img.height;
+          let scale = Math.min(1, IMAGE_MAX_DIMENSION / Math.max(origW, origH));
+          let targetW = Math.max(1, Math.round(origW * scale));
+          let targetH = Math.max(1, Math.round(origH * scale));
+
+          const useWebp = detectWebpSupport();
+          const mime = useWebp ? 'image/webp' : 'image/jpeg';
+          const formatLabel = useWebp ? 'WebP' : 'JPEG';
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('تعذر تهيئة أداة معالجة الصور في المتصفح.'));
+            return;
+          }
+
+          let bestDataUrl = '';
+          let bestBytes = Infinity;
+          const qualities = [0.84, 0.72, 0.6, 0.48, 0.36];
+
+          for (let pass = 0; pass < 3; pass += 1) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+            ctx.clearRect(0, 0, targetW, targetH);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            for (const q of qualities) {
+              const dataUrl = canvas.toDataURL(mime, q);
+              const bytes = estimateDataUrlBytes(dataUrl);
+              if (bytes < bestBytes) {
+                bestBytes = bytes;
+                bestDataUrl = dataUrl;
+              }
+              if (bytes <= IMAGE_TARGET_MAX_BYTES) {
+                resolve({
+                  dataUrl,
+                  originalSize: file.size,
+                  finalSize: bytes,
+                  width: targetW,
+                  height: targetH,
+                  format: formatLabel
+                });
+                return;
+              }
+            }
+
+            // تقليل الأبعاد تدريجيًا مع الحفاظ على نسبة الأبعاد إذا بقيت الصورة أكبر من الحد
+            targetW = Math.max(320, Math.round(targetW * 0.75));
+            targetH = Math.max(240, Math.round(targetH * 0.75));
+          }
+
+          resolve({
+            dataUrl: bestDataUrl,
+            originalSize: file.size,
+            finalSize: bestBytes,
+            width: targetW,
+            height: targetH,
+            format: formatLabel
+          });
+        } catch (err) {
+          reject(new Error('تعذر ضغط الصورة المختارة.'));
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('تعذر قراءة الصورة المختارة.'));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  function renderImageStatusBox(statusEl, info, errorMsg = '') {
+    if (!statusEl) return;
+    if (errorMsg) {
+      statusEl.hidden = false;
+      statusEl.className = 'image-prep-status is-error';
+      statusEl.textContent = errorMsg;
+      return;
+    }
+    if (!info) {
+      statusEl.hidden = true;
+      statusEl.innerHTML = '';
+      return;
+    }
+    statusEl.hidden = false;
+    statusEl.className = 'image-prep-status';
+    statusEl.innerHTML = `
+      <img class="image-prep-thumb" src="${escapeHtml(info.dataUrl)}" alt="معاينة الصورة المضغوطة" />
+      <div>
+        <strong>✓ تم تجهيز الصورة بنجاح (${escapeHtml(info.format)} • ${info.width}×${info.height})</strong>
+        <div>الحجم: ${escapeHtml(formatBytesLabel(info.originalSize))} ← <strong>${escapeHtml(formatBytesLabel(info.finalSize))}</strong></div>
+      </div>
+    `;
+  }
+
+  async function readOptionalImage(fileInput, statusEl = null) {
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      return '';
+    }
+    if (fileInput._preparedFile === file && fileInput._preparedDataUrl) {
+      return fileInput._preparedDataUrl;
+    }
+    try {
+      const prepared = await compressImageFile(file);
+      fileInput._preparedFile = file;
+      fileInput._preparedDataUrl = prepared.dataUrl;
+      renderImageStatusBox(statusEl, prepared);
+      return prepared.dataUrl;
+    } catch (err) {
+      renderImageStatusBox(statusEl, null, err.message);
+      throw err;
+    }
+  }
+
+  function bindImageCompressionInput(inputId, statusId) {
+    const inputEl = document.getElementById(inputId);
+    const statusEl = document.getElementById(statusId);
+    if (!inputEl) return;
+
+    inputEl.addEventListener('change', async () => {
+      inputEl._preparedFile = null;
+      inputEl._preparedDataUrl = '';
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) {
+        renderImageStatusBox(statusEl, null);
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('تعذر قراءة الصورة المختارة.'));
-      reader.readAsDataURL(file);
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.className = 'image-prep-status';
+        statusEl.textContent = 'جارٍ فحص الصورة وضغطها تلقائيًا...';
+      }
+      try {
+        await readOptionalImage(inputEl, statusEl);
+        showToast('تم تجهيز وضغط الصورة بنجاح.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     });
   }
 
@@ -1568,6 +1857,7 @@
           <span>📍 ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
           <span>📦 الكمية المطلوبة: ${Number(n.quantity)}</span>
         </div>
+        ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>وصف الموقع التفصيلي (خاص بك):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
         <div class="card-actions">
           ${contributeBtn}
           ${ownerButtons}
@@ -1877,12 +2167,12 @@
     userPanel.hidden = false;
 
     const p = authState.profile || {};
-    const displayName = p.full_name?.trim() || authState.user.email || 'مستخدم تكافل';
+    const displayName = p.full_name?.trim() || authState.user.email || p.phone || authState.user.phone || 'مستخدم تكافل';
     const role = p.role || 'user';
 
     document.getElementById('profile-avatar').textContent = displayName.charAt(0).toUpperCase();
     document.getElementById('profile-display-name').textContent = displayName;
-    document.getElementById('profile-email-text').textContent = authState.user.email || '';
+    document.getElementById('profile-email-text').textContent = authState.user.email || p.phone || authState.user.phone || '';
     document.getElementById('profile-role-badge').textContent = ROLE_LABELS[role] || 'مستخدم عادي';
 
     document.getElementById('profile-full-name').value = p.full_name || '';
@@ -2108,6 +2398,7 @@
                   ${isDonationExpired(d) ? '<span class="badge badge-danger">منتهي</span>' : ''}
                   ${d.hidden ? '<span class="badge badge-danger">مخفي</span>' : ''}
                 </div>
+                ${d.locationDetails ? `<small class="hint">الموقع التفصيلي: ${escapeHtml(d.locationDetails)}</small>` : ''}
               </div>
               <div class="admin-controls">
                 <button type="button" class="btn btn-ghost btn-sm" data-admin-toggle-donation="${escapeHtml(d.id)}">
@@ -2148,6 +2439,7 @@
                   <span>الكمية: ${Number(n.fulfilledQuantity)}/${Number(n.quantity)}</span>
                   ${n.hidden ? '<span class="badge badge-danger">مخفي</span>' : ''}
                 </div>
+                ${n.locationDetails ? `<small class="hint">الموقع التفصيلي: ${escapeHtml(n.locationDetails)}</small>` : ''}
               </div>
               <div class="admin-controls">
                 <select aria-label="تغيير حالة الطلب" data-admin-status="${escapeHtml(n.id)}">
@@ -2431,6 +2723,11 @@
       modalControls = '<div class="badge badge-neutral">الكمية محجوزة بالكامل</div>';
     }
 
+    const canViewDonationLocation = Boolean(
+      authState.user &&
+      (d.isUserCreated || isAdmin() || ['coordinating', 'delivered'].includes(d.interestStatus))
+    );
+
     const safeModalImg = sanitizeImageUrl(d.image);
     body.innerHTML = `
       <h2 id="detail-modal-title">${escapeHtml(d.title)}</h2>
@@ -2445,9 +2742,29 @@
         <span>🚚 ${escapeHtml(d.deliveryMethod)}</span>
         <span>📅 ينتهي العرض: ${escapeHtml(d.expiryDate)}</span>
       </div>
+      ${canViewDonationLocation ? '<div id="modal-authorized-location-wrap"></div>' : ''}
       ${modalControls}
     `;
     modal.hidden = false;
+
+    if (canViewDonationLocation) {
+      const locWrap = document.getElementById('modal-authorized-location-wrap');
+      if (locWrap) {
+        const renderLocBox = (locText) => {
+          if (!locText) return;
+          locWrap.innerHTML = `<div class="location-details-box"><strong>وصف الموقع التفصيلي (للأطراف المصرح لهم):</strong><span>${escapeHtml(locText)}</span></div>`;
+        };
+        if (d.locationDetails) {
+          renderLocBox(d.locationDetails);
+        } else {
+          fetchAuthorizedDonationLocation(d.id).then((locText) => {
+            if (locText && !modal.hidden) {
+              renderLocBox(locText);
+            }
+          });
+        }
+      }
+    }
 
     const confirmHelpBtn = document.getElementById('modal-confirm-help');
     if (confirmHelpBtn) {
@@ -2589,6 +2906,7 @@
     const form = document.getElementById('donation-form');
     form.reset();
     document.getElementById('donation-edit-id').value = editId;
+    renderImageStatusBox(document.getElementById('donation-image-status'), null);
 
     const govSelect = document.getElementById('donation-gov');
     const distSelect = document.getElementById('donation-district');
@@ -2604,6 +2922,15 @@
         govSelect.value = item.governorate;
         populateDistricts(item.governorate, distSelect, false);
         distSelect.value = item.district;
+        document.getElementById('donation-location-details').value = item.locationDetails || '';
+        if (!item.locationDetails) {
+          fetchAuthorizedDonationLocation(item.id).then((locText) => {
+            const locInput = document.getElementById('donation-location-details');
+            if (locInput && document.getElementById('donation-edit-id').value === editId && !locInput.value) {
+              locInput.value = locText;
+            }
+          });
+        }
         document.getElementById('donation-delivery').value = item.deliveryMethod;
         document.getElementById('donation-expiry').value = item.expiryDate;
         document.getElementById('donation-submit-btn').textContent = 'حفظ التعديلات';
@@ -2611,6 +2938,7 @@
     } else {
       document.getElementById('donation-expiry').value = getFutureDate(14);
       populateDistricts('', distSelect, false);
+      document.getElementById('donation-location-details').value = '';
       document.getElementById('donation-submit-btn').textContent = 'نشر التبرع';
     }
 
@@ -2630,6 +2958,7 @@
     const form = document.getElementById('need-form');
     form.reset();
     document.getElementById('need-edit-id').value = editId;
+    renderImageStatusBox(document.getElementById('need-image-status'), null);
 
     const govSelect = document.getElementById('need-gov');
     const distSelect = document.getElementById('need-district');
@@ -2645,12 +2974,22 @@
         govSelect.value = item.governorate;
         populateDistricts(item.governorate, distSelect, false);
         distSelect.value = item.district;
+        document.getElementById('need-location-details').value = item.locationDetails || '';
+        if (!item.locationDetails && window.supabaseClient) {
+          fetchAuthorizedNeedLocation(item.id).then((locText) => {
+            if (!locText) return;
+            item.locationDetails = locText;
+            const input = document.getElementById('need-location-details');
+            if (input && !input.value) input.value = locText;
+          });
+        }
         document.getElementById('need-urgency').value = item.urgency;
         document.getElementById('need-allow-partial').checked = Boolean(item.allowPartial);
         document.getElementById('need-submit-btn').textContent = 'حفظ التعديلات';
       }
     } else {
       populateDistricts('', distSelect, false);
+      document.getElementById('need-location-details').value = '';
       document.getElementById('need-submit-btn').textContent = 'إرسال الطلب';
     }
 
@@ -2669,11 +3008,12 @@
     const description = document.getElementById('donation-desc').value.trim();
     const governorate = document.getElementById('donation-gov').value;
     const district = document.getElementById('donation-district').value;
+    const locationDetails = document.getElementById('donation-location-details').value.trim();
     const deliveryMethod = document.getElementById('donation-delivery').value;
     const expiryDate = document.getElementById('donation-expiry').value;
 
-    if (!title || !type || !description || !governorate || !district || !expiryDate || quantity < 1) {
-      showToast('يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح.', 'error');
+    if (!title || !type || !description || !governorate || !district || !locationDetails || !expiryDate || quantity < 1) {
+      showToast('يرجى تعبئة جميع الحقول المطلوبة بما فيها وصف الموقع التفصيلي.', 'error');
       return;
     }
 
@@ -2694,7 +3034,10 @@
 
     let imageData = '';
     try {
-      imageData = await readOptionalImage(document.getElementById('donation-image'));
+      imageData = await readOptionalImage(
+        document.getElementById('donation-image'),
+        document.getElementById('donation-image-status')
+      );
     } catch (err) {
       showToast(err.message, 'error');
       return;
@@ -2712,6 +3055,7 @@
             description,
             governorate,
             district,
+            location_details: locationDetails,
             delivery_method: deliveryMethod,
             expiry_date: expiryDate
           };
@@ -2739,11 +3083,12 @@
               quantity,
               governorate,
               district,
+              location_details: locationDetails,
               delivery_method: deliveryMethod,
               expiry_date: expiryDate,
               image_url: imageData
             })
-            .select()
+            .select(PUBLIC_DONATION_COLUMNS)
             .single();
 
           if (error) {
@@ -2754,7 +3099,7 @@
           showToast('تم نشر التبرع بنجاح وظهوره في الصفحة الرئيسية!', 'success');
 
           if (inserted) {
-            const mapped = mapDbDonation(inserted, new Map());
+            const mapped = mapDbDonation({ ...inserted, location_details: locationDetails }, new Map());
             if (isDonationEligibleForMatching(mapped)) {
               const matchedNeed = state.needs.find(
                 (n) => !n.hidden && n.status !== 'اكتملت الحاجة' && n.type === type && n.governorate === governorate
@@ -2790,6 +3135,7 @@
     const description = document.getElementById('need-desc').value.trim();
     const governorate = document.getElementById('need-gov').value;
     const district = document.getElementById('need-district').value;
+    const locationDetails = document.getElementById('need-location-details').value.trim();
     const urgency = document.getElementById('need-urgency').value;
     const allowPartial = document.getElementById('need-allow-partial').checked;
 
@@ -2816,7 +3162,10 @@
 
     let imageData = '';
     try {
-      imageData = await readOptionalImage(document.getElementById('need-image'));
+      imageData = await readOptionalImage(
+        document.getElementById('need-image'),
+        document.getElementById('need-image-status')
+      );
     } catch (err) {
       showToast(err.message, 'error');
       return;
@@ -2836,6 +3185,7 @@
             description,
             governorate,
             district,
+            location_details: locationDetails,
             urgency,
             allow_partial: allowPartial
           };
@@ -2846,14 +3196,14 @@
             .from('needs')
             .update(updatePayload)
             .eq('id', editId)
-            .select()
+            .select(NEED_PUBLIC_RETURN_COLUMNS)
             .single();
 
           if (error) {
             showToast(`تعذر تحديث الطلب: ${formatCloudError(error)}`, 'error');
             return;
           }
-          targetNeed = updated ? mapDbNeed({ ...updated, is_mine: true }) : null;
+          targetNeed = updated ? mapDbNeed({ ...updated, location_details: locationDetails, is_mine: true }) : null;
           showToast('تم تحديث طلب الاحتياج بنجاح.', 'success');
         } else {
           const { data: inserted, error } = await window.supabaseClient
@@ -2866,19 +3216,20 @@
               quantity,
               governorate,
               district,
+              location_details: locationDetails,
               urgency,
               status: 'قيد المراجعة',
               allow_partial: allowPartial,
               image_url: imageData
             })
-            .select()
+            .select(NEED_PUBLIC_RETURN_COLUMNS)
             .single();
 
           if (error) {
             showToast(`تعذر إرسال الطلب: ${formatCloudError(error)}`, 'error');
             return;
           }
-          targetNeed = inserted ? mapDbNeed({ ...inserted, is_mine: true }) : null;
+          targetNeed = inserted ? mapDbNeed({ ...inserted, location_details: locationDetails, is_mine: true }) : null;
           showToast('تم إرسال طلبك بسرية وكرامة تامة.', 'success');
         }
 
@@ -3494,15 +3845,158 @@
       btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
     });
 
+    document.querySelectorAll('[data-auth-method-form]').forEach((btn) => {
+      btn.addEventListener('click', () => switchAuthMethod(btn.dataset.authMethodForm, btn.dataset.method));
+    });
+
+    initPasswordToggles();
+    bindImageCompressionInput('donation-image', 'donation-image-status');
+    bindImageCompressionInput('need-image', 'need-image-status');
+
     document.getElementById('auth-login-form').addEventListener('submit', handleLoginSubmit);
     document.getElementById('auth-signup-form').addEventListener('submit', handleSignupSubmit);
     document.getElementById('auth-reset-form').addEventListener('submit', handleResetPasswordSubmit);
     document.getElementById('auth-new-password-form').addEventListener('submit', handleUpdatePasswordSubmit);
     document.getElementById('profile-form').addEventListener('submit', handleProfileSubmit);
+
+    const signupVerifyOtpBtn = document.getElementById('signup-verify-otp-btn');
+    if (signupVerifyOtpBtn) {
+      signupVerifyOtpBtn.addEventListener('click', handleVerifySignupOtp);
+    }
+    const resetVerifyOtpBtn = document.getElementById('reset-verify-otp-btn');
+    if (resetVerifyOtpBtn) {
+      resetVerifyOtpBtn.addEventListener('click', handleVerifyResetOtp);
+    }
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     const headerLogoutBtn = document.getElementById('header-logout-btn');
     if (headerLogoutBtn) {
       headerLogoutBtn.addEventListener('click', handleLogout);
+    }
+  }
+
+  const authMethodState = {
+    login: 'email',
+    signup: 'email',
+    reset: 'email',
+    pendingSignupPhone: '',
+    pendingSignupProfile: null,
+    pendingResetPhone: ''
+  };
+
+  function normalizePhoneNumber(rawInput) {
+    let raw = String(rawInput || '').trim();
+    if (!raw) {
+      return { valid: false, formatted: '', error: 'يرجى إدخال رقم الجوال.' };
+    }
+    raw = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    let cleaned = raw.replace(/[\s\-().]/g, '');
+    if (cleaned.startsWith('00')) {
+      cleaned = `+${cleaned.slice(2)}`;
+    }
+    // الصيغة اليمنية المحلية: 9 أرقام تبدأ بـ 7 (أو 07...)
+    if (/^0?7\d{8}$/.test(cleaned)) {
+      const nineDigits = cleaned.startsWith('0') ? cleaned.slice(1) : cleaned;
+      return { valid: true, formatted: `+967${nineDigits}`, error: '' };
+    }
+    if (/^9677\d{8}$/.test(cleaned)) {
+      return { valid: true, formatted: `+${cleaned}`, error: '' };
+    }
+    if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
+      if (cleaned.startsWith('+967') && !/^\+9677\d{8}$/.test(cleaned)) {
+        return {
+          valid: false,
+          formatted: '',
+          error: 'رقم الجوال اليمني يجب أن يتكون من 9 أرقام تبدأ بـ 7 (مثال: 771234567).'
+        };
+      }
+      return { valid: true, formatted: cleaned, error: '' };
+    }
+    return {
+      valid: false,
+      formatted: '',
+      error: 'رقم الجوال غير صحيح. أدخل 9 أرقام تبدأ بـ 7 (مثال: 771234567) أو صيغة دولية صحيحة (+967...).'
+    };
+  }
+
+  async function checkPhoneAvailable(formattedPhone) {
+    if (!window.supabaseClient) return true;
+    try {
+      const { data, error } = await window.supabaseClient.rpc('check_phone_available', {
+        p_phone: formattedPhone
+      });
+      if (error) {
+        // إذا لم تُطبَّق دالة التحقق في قاعدة البيانات بعد، نسمح بالمتابعة ونعتمد على قيد الفهرس الفريد إن وُجد
+        return true;
+      }
+      return data !== false;
+    } catch {
+      return true;
+    }
+  }
+
+  function initPasswordToggles() {
+    const eyeShowSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeHideSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+    document.querySelectorAll('.password-toggle-btn[data-toggle-password]').forEach((btn) => {
+      if (!btn.innerHTML.trim()) {
+        btn.innerHTML = eyeShowSvg;
+      }
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePassword);
+        if (!input) return;
+        const willShow = input.type === 'password';
+        input.type = willShow ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+        btn.setAttribute('aria-label', willShow ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+        btn.innerHTML = willShow ? eyeHideSvg : eyeShowSvg;
+      });
+    });
+  }
+
+  function switchAuthMethod(formName, method) {
+    if (!['login', 'signup', 'reset'].includes(formName)) return;
+    if (!['email', 'phone'].includes(method)) return;
+    authMethodState[formName] = method;
+
+    document.querySelectorAll(`[data-auth-method-form="${formName}"]`).forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.method === method);
+    });
+
+    if (formName === 'login') {
+      const emailGroup = document.getElementById('login-email-group');
+      const phoneGroup = document.getElementById('login-phone-group');
+      const emailInput = document.getElementById('login-email');
+      const phoneInput = document.getElementById('login-phone');
+      if (emailGroup) emailGroup.hidden = method !== 'email';
+      if (phoneGroup) phoneGroup.hidden = method !== 'phone';
+      if (emailInput) emailInput.required = method === 'email';
+      if (phoneInput) phoneInput.required = method === 'phone';
+    } else if (formName === 'signup') {
+      const emailGroup = document.getElementById('signup-email-group');
+      const emailInput = document.getElementById('signup-email');
+      const otpBox = document.getElementById('signup-otp-box');
+      if (emailGroup) emailGroup.hidden = method !== 'email';
+      if (emailInput) emailInput.required = method === 'email';
+      if (otpBox) otpBox.hidden = true;
+    } else if (formName === 'reset') {
+      const emailGroup = document.getElementById('reset-email-group');
+      const phoneGroup = document.getElementById('reset-phone-group');
+      const emailInput = document.getElementById('reset-email');
+      const phoneInput = document.getElementById('reset-phone');
+      const otpBox = document.getElementById('reset-otp-box');
+      const submitBtn = document.getElementById('reset-submit-btn');
+      if (emailGroup) emailGroup.hidden = method !== 'email';
+      if (phoneGroup) phoneGroup.hidden = method !== 'phone';
+      if (emailInput) emailInput.required = method === 'email';
+      if (phoneInput) phoneInput.required = method === 'phone';
+      if (otpBox) otpBox.hidden = true;
+      if (submitBtn) {
+        submitBtn.textContent = method === 'phone' ? 'إرسال رمز التحقق (OTP)' : 'إرسال رابط الاستعادة';
+      }
     }
   }
 
@@ -3531,7 +4025,7 @@
 
     const { data, error } = await window.supabaseClient
       .from('profiles')
-      .select('id, full_name, phone, governorate, district, role, created_at, updated_at')
+      .select(PROFILE_COLUMNS)
       .eq('id', user.id)
       .maybeSingle();
 
@@ -3551,7 +4045,7 @@
     const { data: inserted } = await window.supabaseClient
       .from('profiles')
       .insert({ id: user.id, full_name: fallbackName, role: 'user' })
-      .select()
+      .select(PROFILE_COLUMNS)
       .maybeSingle();
 
     authState.profile = inserted || { id: user.id, full_name: fallbackName, role: 'user' };
@@ -3611,16 +4105,35 @@
       showToast('اتصال Supabase غير مهيأ.', 'error');
       return;
     }
-    const email = document.getElementById('login-email').value.trim();
+    const method = authMethodState.login;
     const password = document.getElementById('login-password').value;
-    if (!email || !password) {
-      showToast('يرجى إدخال البريد الإلكتروني وكلمة المرور.', 'error');
+
+    if (!password) {
+      showToast('يرجى إدخال كلمة المرور.', 'error');
       return;
+    }
+
+    let credentials;
+    if (method === 'phone') {
+      const phoneRaw = document.getElementById('login-phone').value;
+      const phoneCheck = normalizePhoneNumber(phoneRaw);
+      if (!phoneCheck.valid) {
+        showToast(phoneCheck.error, 'error');
+        return;
+      }
+      credentials = { phone: phoneCheck.formatted, password };
+    } else {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('يرجى إدخال بريد إلكتروني صحيح.', 'error');
+        return;
+      }
+      credentials = { email, password };
     }
 
     const btn = document.getElementById('login-submit-btn');
     btn.disabled = true;
-    const { data, error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+    const { data, error } = await window.supabaseClient.auth.signInWithPassword(credentials);
     btn.disabled = false;
 
     if (error) {
@@ -3641,32 +4154,84 @@
       showToast('اتصال Supabase غير مهيأ.', 'error');
       return;
     }
+    const method = authMethodState.signup;
     const fullName = document.getElementById('signup-name').value.trim();
     const email = document.getElementById('signup-email').value.trim();
+    const phoneRaw = document.getElementById('signup-phone').value;
     const password = document.getElementById('signup-password').value;
+    const passwordConfirm = document.getElementById('signup-password-confirm')?.value ?? password;
     const roleVal = document.getElementById('signup-role').value;
     const governorate = document.getElementById('signup-gov').value;
     const district = document.getElementById('signup-district').value;
 
     const safeRole = ['user', 'donor', 'volunteer'].includes(roleVal) ? roleVal : 'user';
 
-    if (!fullName || !email || password.length < 6) {
-      showToast('يرجى إدخال الاسم والبريد الإلكتروني وكلمة مرور لا تقل عن 6 أحرف.', 'error');
+    if (!fullName) {
+      showToast('يرجى إدخال الاسم الكامل.', 'error');
+      return;
+    }
+
+    const phoneCheck = normalizePhoneNumber(phoneRaw);
+    if (!phoneCheck.valid) {
+      showToast(phoneCheck.error, 'error');
+      return;
+    }
+
+    if (method === 'email' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      showToast('يرجى إدخال بريد إلكتروني صحيح.', 'error');
+      return;
+    }
+
+    if (password.length < 6) {
+      showToast('كلمة المرور يجب أن لا تقل عن 6 أحرف.', 'error');
+      return;
+    }
+
+    if (password !== passwordConfirm) {
+      showToast('كلمتا المرور غير متطابقتين.', 'error');
       return;
     }
 
     const btn = document.getElementById('signup-submit-btn');
     btn.disabled = true;
-    const { data, error } = await window.supabaseClient.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          role: safeRole
-        }
-      }
-    });
+
+    const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
+    if (!isAvailable) {
+      btn.disabled = false;
+      showToast('رقم الجوال هذا مسجل مسبقًا في حساب آخر. لا يمكن ربط رقم جوال بحسابين.', 'error');
+      return;
+    }
+
+    const signupPayload =
+      method === 'phone'
+        ? {
+            phone: phoneCheck.formatted,
+            password,
+            options: {
+              data: {
+                full_name: fullName,
+                role: safeRole,
+                phone: phoneCheck.formatted,
+                governorate,
+                district
+              }
+            }
+          }
+        : {
+            email,
+            password,
+            options: {
+              data: {
+                full_name: fullName,
+                role: safeRole,
+                phone: phoneCheck.formatted,
+                governorate,
+                district
+              }
+            }
+          };
+
+    const { data, error } = await window.supabaseClient.auth.signUp(signupPayload);
     btn.disabled = false;
 
     if (error) {
@@ -3675,19 +4240,82 @@
     }
 
     if (data.session && data.user) {
-      await window.supabaseClient
+      const { error: profErr } = await window.supabaseClient
         .from('profiles')
-        .update({ full_name: fullName, governorate, district })
+        .update({
+          full_name: fullName,
+          phone: phoneCheck.formatted,
+          governorate,
+          district
+        })
         .eq('id', data.user.id);
+
+      if (profErr) {
+        showToast(formatCloudError(profErr, 'تم إنشاء الحساب ولكن تعذر حفظ رقم الجوال.'), 'error');
+      }
       authState.user = data.user;
       await loadUserProfile(data.user);
       e.target.reset();
       showToast('تم إنشاء الحساب وتسجيل الدخول بنجاح!', 'success');
       renderAll();
+    } else if (method === 'phone') {
+      authMethodState.pendingSignupPhone = phoneCheck.formatted;
+      authMethodState.pendingSignupProfile = {
+        full_name: fullName,
+        phone: phoneCheck.formatted,
+        governorate,
+        district
+      };
+      const otpBox = document.getElementById('signup-otp-box');
+      if (otpBox) otpBox.hidden = false;
+      showToast('تم إنشاء الحساب وإرسال رمز التحقق (OTP) إلى جوالك. أدخل الرمز لتفعيل الحساب.', 'success');
     } else {
       e.target.reset();
       switchAuthTab('login');
       showToast('تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.', 'success');
+    }
+  }
+
+  async function handleVerifySignupOtp() {
+    if (!window.supabaseClient) return;
+    const phone = authMethodState.pendingSignupPhone;
+    const token = document.getElementById('signup-otp-code')?.value.trim();
+    if (!phone || !token) {
+      showToast('يرجى إدخال رمز التحقق المرسل إلى جوالك.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('signup-verify-otp-btn');
+    if (btn) btn.disabled = true;
+    const { data, error } = await window.supabaseClient.auth.verifyOtp({
+      phone,
+      token,
+      type: 'sms'
+    });
+    if (btn) btn.disabled = false;
+
+    if (error) {
+      showToast(formatCloudError(error, 'تعذر التحقق من الرمز.'), 'error');
+      return;
+    }
+
+    if (data?.user) {
+      const pending = authMethodState.pendingSignupProfile;
+      if (pending) {
+        await window.supabaseClient
+          .from('profiles')
+          .update(pending)
+          .eq('id', data.user.id);
+      }
+      authState.user = data.user;
+      await loadUserProfile(data.user);
+      authMethodState.pendingSignupPhone = '';
+      authMethodState.pendingSignupProfile = null;
+      document.getElementById('auth-signup-form')?.reset();
+      const otpBox = document.getElementById('signup-otp-box');
+      if (otpBox) otpBox.hidden = true;
+      showToast('تم تأكيد رقم الجوال وتسجيل الدخول بنجاح!', 'success');
+      renderAll();
     }
   }
 
@@ -3697,13 +4325,41 @@
       showToast('اتصال Supabase غير مهيأ.', 'error');
       return;
     }
+
+    const method = authMethodState.reset;
+    const btn = document.getElementById('reset-submit-btn');
+
+    if (method === 'phone') {
+      const phoneCheck = normalizePhoneNumber(document.getElementById('reset-phone').value);
+      if (!phoneCheck.valid) {
+        showToast(phoneCheck.error, 'error');
+        return;
+      }
+      btn.disabled = true;
+      const { error } = await window.supabaseClient.auth.signInWithOtp({
+        phone: phoneCheck.formatted,
+        options: { shouldCreateUser: false }
+      });
+      btn.disabled = false;
+
+      if (error) {
+        showToast(`تعذر إرسال رمز الاستعادة: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+
+      authMethodState.pendingResetPhone = phoneCheck.formatted;
+      const otpBox = document.getElementById('reset-otp-box');
+      if (otpBox) otpBox.hidden = false;
+      showToast('تم إرسال رمز التحقق إلى جوالك. أدخل الرمز لتعيين كلمة مرور جديدة.', 'success');
+      return;
+    }
+
     const email = document.getElementById('reset-email').value.trim();
     if (!email) {
       showToast('يرجى إدخال البريد الإلكتروني.', 'error');
       return;
     }
 
-    const btn = document.getElementById('reset-submit-btn');
     btn.disabled = true;
     const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + window.location.pathname
@@ -3719,12 +4375,50 @@
     showToast('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.', 'success');
   }
 
+  async function handleVerifyResetOtp() {
+    if (!window.supabaseClient) return;
+    const phone = authMethodState.pendingResetPhone;
+    const token = document.getElementById('reset-otp-code')?.value.trim();
+    if (!phone || !token) {
+      showToast('يرجى إدخال رمز التحقق المرسل إلى جوالك.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('reset-verify-otp-btn');
+    if (btn) btn.disabled = true;
+    const { data, error } = await window.supabaseClient.auth.verifyOtp({
+      phone,
+      token,
+      type: 'sms'
+    });
+    if (btn) btn.disabled = false;
+
+    if (error) {
+      showToast(formatCloudError(error, 'رمز التحقق غير صحيح.'), 'error');
+      return;
+    }
+
+    authMethodState.pendingResetPhone = '';
+    authState.user = data?.user || authState.user;
+    authState.recoveryMode = true;
+    document.getElementById('auth-reset-form')?.reset();
+    const otpBox = document.getElementById('reset-otp-box');
+    if (otpBox) otpBox.hidden = true;
+    showToast('تم التحقق بنجاح! أدخل كلمة المرور الجديدة.', 'success');
+    renderAccount();
+  }
+
   async function handleUpdatePasswordSubmit(e) {
     e.preventDefault();
     if (!window.supabaseClient) return;
     const newPassword = document.getElementById('new-password-input').value;
+    const newPasswordConfirm = document.getElementById('new-password-confirm')?.value ?? newPassword;
     if (newPassword.length < 6) {
       showToast('كلمة المرور يجب أن لا تقل عن 6 أحرف.', 'error');
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      showToast('كلمتا المرور غير متطابقتين.', 'error');
       return;
     }
     const btn = e.target.querySelector('button[type="submit"]');
@@ -3746,7 +4440,7 @@
     if (!window.supabaseClient || !authState.user) return;
 
     const fullName = document.getElementById('profile-full-name').value.trim();
-    const phone = document.getElementById('profile-phone').value.trim();
+    const phoneRaw = document.getElementById('profile-phone').value.trim();
     const governorate = document.getElementById('profile-gov').value;
     const district = document.getElementById('profile-district').value;
 
@@ -3755,25 +4449,39 @@
       return;
     }
 
+    const phoneCheck = normalizePhoneNumber(phoneRaw);
+    if (!phoneCheck.valid) {
+      showToast(phoneCheck.error, 'error');
+      return;
+    }
+
+    const btn = document.getElementById('profile-save-btn');
+    btn.disabled = true;
+
+    const isAvailable = await checkPhoneAvailable(phoneCheck.formatted);
+    if (!isAvailable) {
+      btn.disabled = false;
+      showToast('رقم الجوال هذا مستخدم بالفعل في حساب آخر.', 'error');
+      return;
+    }
+
     const updatePayload = {
       full_name: fullName,
-      phone,
+      phone: phoneCheck.formatted,
       governorate,
       district
     };
 
-    const btn = document.getElementById('profile-save-btn');
-    btn.disabled = true;
     const { data, error } = await window.supabaseClient
       .from('profiles')
       .update(updatePayload)
       .eq('id', authState.user.id)
-      .select()
+      .select(PROFILE_COLUMNS)
       .single();
     btn.disabled = false;
 
     if (error) {
-      showToast(`تعذر حفظ البيانات: ${error.message}`, 'error');
+      showToast(`تعذر حفظ البيانات: ${formatCloudError(error, error.message)}`, 'error');
       return;
     }
 

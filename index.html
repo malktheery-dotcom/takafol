@@ -287,6 +287,12 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label for="donation-location-details">وصف الموقع التفصيلي <span class="req">*</span></label>
+              <input type="text" id="donation-location-details" required placeholder="مثال: حي السحيل، بجانب مسجد النور، بالقرب من مدرسة..." />
+              <small class="hint">يُعرض للأطراف المصرح لهم بالتنسيق فقط، ولا يظهر في البطاقات العامة.</small>
+            </div>
+
             <div class="form-row">
               <div class="form-group">
                 <label for="donation-delivery">طريقة التسليم <span class="req">*</span></label>
@@ -305,7 +311,8 @@
             <div class="form-group">
               <label for="donation-image">صورة اختيارية</label>
               <input type="file" id="donation-image" accept="image/*" />
-              <small class="hint">اختياري: صورة توضيحية للتبرع (يفضل ألا تتجاوز 1 ميجابايت).</small>
+              <small class="hint">اختياري: يتم ضغط الصور الكبيرة وتحجيمها تلقائيًا بصيغة WebP قبل الرفع.</small>
+              <div id="donation-image-status" class="image-prep-status" hidden></div>
             </div>
 
             <div class="form-actions">
@@ -370,6 +377,12 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label for="need-location-details">وصف الموقع التفصيلي</label>
+              <input type="text" id="need-location-details" placeholder="مثال: حي السحيل، بجانب مسجد النور، بالقرب من مدرسة..." />
+              <small class="hint">سري بالكامل: لا يظهر في الصفحات العامة مطلقًا، ويُتاح فقط للأطراف المصرح لهم.</small>
+            </div>
+
             <div class="form-row">
               <div class="form-group">
                 <label for="need-urgency">درجة الاستعجال <span class="req">*</span></label>
@@ -383,6 +396,8 @@
               <div class="form-group">
                 <label for="need-image">صورة اختيارية</label>
                 <input type="file" id="need-image" accept="image/*" />
+                <small class="hint">يتم ضغط الصور الكبيرة تلقائيًا قبل الحفظ.</small>
+                <div id="need-image-status" class="image-prep-status" hidden></div>
               </div>
             </div>
 
@@ -434,12 +449,12 @@
             <h2>التسجيل كمتطوع</h2>
             <form id="volunteer-form" novalidate>
               <div class="form-group">
-                <label for="vol-name">الاسم (تجريبي) <span class="req">*</span></label>
-                <input type="text" id="vol-name" required placeholder="مثال: سالم الحضرمي" />
+                <label for="vol-name">الاسم الثلاثي <span class="req">*</span></label>
+                <input type="text" id="vol-name" required />
               </div>
               <div class="form-group">
                 <label for="vol-region">المنطقة (المحافظة - المديرية) <span class="req">*</span></label>
-                <input type="text" id="vol-region" required placeholder="مثال: حضرموت - المكلا" />
+                <input type="text" id="vol-region" required placeholder="مثال: حضرموت - سيئون" />
               </div>
               <div class="form-group">
                 <label for="vol-type">نوع التطوع <span class="req">*</span></label>
@@ -491,15 +506,27 @@
             <form id="auth-login-form" class="auth-panel active" novalidate>
               <div class="form-header">
                 <h1>مرحبًا بعودتك إلى تكافل</h1>
-                <p>سجّل دخولك لإدارة تبرعاتك وطلباتك ومتابعة مساهماتك.</p>
+                <p>سجّل دخولك بالبريد الإلكتروني أو رقم الجوال لإدارة تبرعاتك وطلباتك.</p>
               </div>
-              <div class="form-group">
+              <div class="auth-method-switch" role="group" aria-label="طريقة تسجيل الدخول">
+                <button type="button" class="auth-method-btn active" data-auth-method-form="login" data-method="email">البريد الإلكتروني</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="login" data-method="phone">رقم الجوال</button>
+              </div>
+              <div class="form-group" id="login-email-group">
                 <label for="login-email">البريد الإلكتروني <span class="req">*</span></label>
                 <input type="email" id="login-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
               </div>
+              <div class="form-group" id="login-phone-group" hidden>
+                <label for="login-phone">رقم الجوال <span class="req">*</span></label>
+                <input type="tel" id="login-phone" autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
+                <small class="hint">أدخل رقم الجوال اليمني (9 أرقام تبدأ بـ 7) أو بالصيغة الدولية (+967...).</small>
+              </div>
               <div class="form-group">
                 <label for="login-password">كلمة المرور <span class="req">*</span></label>
-                <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" dir="ltr" />
+                <div class="password-input-wrap">
+                  <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" dir="ltr" />
+                  <button type="button" class="password-toggle-btn" data-toggle-password="login-password" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                </div>
               </div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary btn-block" id="login-submit-btn">تسجيل الدخول</button>
@@ -513,20 +540,41 @@
             <form id="auth-signup-form" class="auth-panel" hidden novalidate>
               <div class="form-header">
                 <h1>إنشاء حساب جديد</h1>
-                <p>انضم إلى منصة تكافل كمتبرع أو متطوع أو مستخدم.</p>
+                <p>انضم إلى منصة تكافل باستخدام البريد الإلكتروني أو رقم الجوال.</p>
+              </div>
+              <div class="auth-method-switch" role="group" aria-label="طريقة إنشاء الحساب">
+                <button type="button" class="auth-method-btn active" data-auth-method-form="signup" data-method="email">التسجيل بالبريد الإلكتروني</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="signup" data-method="phone">التسجيل برقم الجوال</button>
               </div>
               <div class="form-group">
                 <label for="signup-name">الاسم الكامل <span class="req">*</span></label>
                 <input type="text" id="signup-name" required autocomplete="name" placeholder="مثال: أحمد محمد" />
               </div>
               <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" id="signup-email-group">
                   <label for="signup-email">البريد الإلكتروني <span class="req">*</span></label>
                   <input type="email" id="signup-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
                 </div>
+                <div class="form-group" id="signup-phone-group">
+                  <label for="signup-phone">رقم الجوال <span class="req">*</span></label>
+                  <input type="tel" id="signup-phone" required autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
+                  <small class="hint">إجباري لجميع الحسابات (مثال: 771234567 أو +967771234567).</small>
+                </div>
+              </div>
+              <div class="form-row">
                 <div class="form-group">
                   <label for="signup-password">كلمة المرور <span class="req">*</span></label>
-                  <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+                  <div class="password-input-wrap">
+                    <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="signup-password" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="signup-password-confirm">تأكيد كلمة المرور <span class="req">*</span></label>
+                  <div class="password-input-wrap">
+                    <input type="password" id="signup-password-confirm" required minlength="6" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" dir="ltr" />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="signup-password-confirm" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                  </div>
                 </div>
               </div>
               <div class="form-group">
@@ -547,6 +595,14 @@
                   <select id="signup-district"></select>
                 </div>
               </div>
+              <div id="signup-otp-box" class="otp-verify-box" hidden>
+                <label for="signup-otp-code">رمز التحقق المرسل عبر SMS <span class="req">*</span></label>
+                <div class="otp-row">
+                  <input type="text" id="signup-otp-code" inputmode="numeric" maxlength="8" placeholder="أدخل الرمز" dir="ltr" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="signup-verify-otp-btn">تأكيد الرمز</button>
+                </div>
+                <small class="hint">أدخل رمز التحقق المرسل إلى جوالك لإكمال تفعيل الحساب.</small>
+              </div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary btn-block" id="signup-submit-btn">إنشاء الحساب</button>
               </div>
@@ -556,11 +612,27 @@
             <form id="auth-reset-form" class="auth-panel" hidden novalidate>
               <div class="form-header">
                 <h1>استعادة كلمة المرور</h1>
-                <p>أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.</p>
+                <p>اختر وسيلة الاستعادة المناسبة لحسابك (البريد الإلكتروني أو رقم الجوال).</p>
               </div>
-              <div class="form-group">
+              <div class="auth-method-switch" role="group" aria-label="طريقة استعادة كلمة المرور">
+                <button type="button" class="auth-method-btn active" data-auth-method-form="reset" data-method="email">البريد الإلكتروني</button>
+                <button type="button" class="auth-method-btn" data-auth-method-form="reset" data-method="phone">رقم الجوال (OTP)</button>
+              </div>
+              <div class="form-group" id="reset-email-group">
                 <label for="reset-email">البريد الإلكتروني <span class="req">*</span></label>
                 <input type="email" id="reset-email" required autocomplete="email" placeholder="example@domain.com" dir="ltr" />
+              </div>
+              <div class="form-group" id="reset-phone-group" hidden>
+                <label for="reset-phone">رقم الجوال <span class="req">*</span></label>
+                <input type="tel" id="reset-phone" autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
+                <small class="hint">يتطلب إرسال رمز التحقق تفعيل مزود رسائل SMS في إعدادات Supabase Auth.</small>
+              </div>
+              <div id="reset-otp-box" class="otp-verify-box" hidden>
+                <label for="reset-otp-code">رمز التحقق (OTP) <span class="req">*</span></label>
+                <div class="otp-row">
+                  <input type="text" id="reset-otp-code" inputmode="numeric" maxlength="8" placeholder="أدخل الرمز" dir="ltr" />
+                  <button type="button" class="btn btn-primary btn-sm" id="reset-verify-otp-btn">تحقق وتعيين كلمة مرور</button>
+                </div>
               </div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-secondary btn-block" id="reset-submit-btn">إرسال رابط الاستعادة</button>
@@ -579,7 +651,17 @@
             <form id="auth-new-password-form" novalidate>
               <div class="form-group">
                 <label for="new-password-input">كلمة المرور الجديدة <span class="req">*</span></label>
-                <input type="password" id="new-password-input" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+                <div class="password-input-wrap">
+                  <input type="password" id="new-password-input" required minlength="6" autocomplete="new-password" placeholder="6 أحرف على الأقل" dir="ltr" />
+                  <button type="button" class="password-toggle-btn" data-toggle-password="new-password-input" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-password-confirm">تأكيد كلمة المرور الجديدة <span class="req">*</span></label>
+                <div class="password-input-wrap">
+                  <input type="password" id="new-password-confirm" required minlength="6" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور الجديدة" dir="ltr" />
+                  <button type="button" class="password-toggle-btn" data-toggle-password="new-password-confirm" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                </div>
               </div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary btn-block">حفظ كلمة المرور الجديدة</button>
@@ -988,6 +1070,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="supabase-client.js"></script>
+  <script src="yemen-locations.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
