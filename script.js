@@ -35,10 +35,6 @@
       .replace(/'/g, '&#039;');
   }
 
-  function generateId(prefix) {
-    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  }
-
   function todayStr() {
     return new Date().toISOString().split('T')[0];
   }
@@ -4233,21 +4229,23 @@
         if (!isAdmin() || !ensureCloudClient()) return;
         const d = state.donations.find((item) => item.id === toggleDon.dataset.adminToggleDonation);
         if (d) {
-          try {
-            const { error } = await window.supabaseClient
-              .from('donations')
-              .update({ hidden: !d.hidden })
-              .eq('id', d.id);
-            if (error) {
-              showToast(`تعذر تحديث حالة التبرع: ${error.message}`, 'error');
-              return;
+          await withButtonLoading(toggleDon, async () => {
+            try {
+              const { error } = await window.supabaseClient
+                .from('donations')
+                .update({ hidden: !d.hidden })
+                .eq('id', d.id);
+              if (error) {
+                showToast(`تعذر تحديث حالة التبرع: ${error.message}`, 'error');
+                return;
+              }
+              showToast(!d.hidden ? 'تم إخفاء الإعلان من الواجهة العامة.' : 'تم إظهار الإعلان.', 'success');
+              await loadCloudState();
+            } catch (err) {
+              console.error('toggle donation error:', err);
+              notifyCloudError();
             }
-            showToast(!d.hidden ? 'تم إخفاء الإعلان من الواجهة العامة.' : 'تم إظهار الإعلان.', 'success');
-            await loadCloudState();
-          } catch (err) {
-            console.error('toggle donation error:', err);
-            notifyCloudError();
-          }
+          });
         }
         return;
       }
@@ -4257,21 +4255,23 @@
         if (!isAdmin() || !ensureCloudClient()) return;
         const n = state.needs.find((item) => item.id === toggleNeed.dataset.adminToggleNeed);
         if (n) {
-          try {
-            const { error } = await window.supabaseClient
-              .from('needs')
-              .update({ hidden: !n.hidden })
-              .eq('id', n.id);
-            if (error) {
-              showToast(`تعذر تحديث حالة الطلب: ${error.message}`, 'error');
-              return;
+          await withButtonLoading(toggleNeed, async () => {
+            try {
+              const { error } = await window.supabaseClient
+                .from('needs')
+                .update({ hidden: !n.hidden })
+                .eq('id', n.id);
+              if (error) {
+                showToast(`تعذر تحديث حالة الطلب: ${error.message}`, 'error');
+                return;
+              }
+              showToast(!n.hidden ? 'تم إخفاء الطلب.' : 'تم إظهار الطلب.', 'success');
+              await loadCloudState();
+            } catch (err) {
+              console.error('toggle need error:', err);
+              notifyCloudError();
             }
-            showToast(!n.hidden ? 'تم إخفاء الطلب.' : 'تم إظهار الطلب.', 'success');
-            await loadCloudState();
-          } catch (err) {
-            console.error('toggle need error:', err);
-            notifyCloudError();
-          }
+          });
         }
         return;
       }
@@ -4283,22 +4283,24 @@
         const statusEl = document.getElementById(`report-status-${reportId}`);
         const actionEl = document.getElementById(`report-action-${reportId}`);
         if (!statusEl) return;
-        try {
-          const { error } = await window.supabaseClient.rpc('review_report', {
-            p_report_id: reportId,
-            p_status: statusEl.value,
-            p_admin_action: actionEl ? actionEl.value.trim() : ''
-          });
-          if (error) {
-            showToast(`تعذر تحديث البلاغ: ${error.message}`, 'error');
-            return;
+        await withButtonLoading(reviewReportBtn, async () => {
+          try {
+            const { error } = await window.supabaseClient.rpc('review_report', {
+              p_report_id: reportId,
+              p_status: statusEl.value,
+              p_admin_action: actionEl ? actionEl.value.trim() : ''
+            });
+            if (error) {
+              showToast(`تعذر تحديث البلاغ: ${error.message}`, 'error');
+              return;
+            }
+            showToast('تم حفظ مراجعة البلاغ بنجاح.', 'success');
+            await loadCloudState();
+          } catch (err) {
+            console.error('review report error:', err);
+            notifyCloudError();
           }
-          showToast('تم حفظ مراجعة البلاغ بنجاح.', 'success');
-          await loadCloudState();
-        } catch (err) {
-          console.error('review report error:', err);
-          notifyCloudError();
-        }
+        });
         return;
       }
 
@@ -4334,16 +4336,20 @@
 
       const openDonChatBtn = e.target.closest('[data-open-donation-chat]');
       if (openDonChatBtn) {
-        await openDonationConversation(
-          openDonChatBtn.dataset.openDonationChat,
-          openDonChatBtn.dataset.openClaimId || null
+        await withButtonLoading(openDonChatBtn, () =>
+          openDonationConversation(
+            openDonChatBtn.dataset.openDonationChat,
+            openDonChatBtn.dataset.openClaimId || null
+          )
         );
         return;
       }
 
       const markNotifBtn = e.target.closest('[data-mark-notif-read]');
       if (markNotifBtn) {
-        await markNotificationsRead([markNotifBtn.dataset.markNotifRead]);
+        await withButtonLoading(markNotifBtn, () =>
+          markNotificationsRead([markNotifBtn.dataset.markNotifRead])
+        );
         return;
       }
 
@@ -5585,7 +5591,29 @@
     navigateTo('home');
   }
 
+  // مراقبة حالة الاتصال بالإنترنت وعرض شريط تنبيه للمستخدم
+  function initNetworkStatusMonitoring() {
+    const banner = document.getElementById('offline-banner');
+    const syncBanner = () => {
+      const online = navigator.onLine !== false;
+      if (banner) banner.hidden = online;
+    };
+    syncBanner();
+    window.addEventListener('offline', () => {
+      syncBanner();
+      showToast('انقطع الاتصال بالإنترنت. يرجى التحقق من الشبكة.', 'error');
+    });
+    window.addEventListener('online', () => {
+      syncBanner();
+      showToast('عاد الاتصال بالإنترنت، جارٍ تحديث البيانات...', 'success');
+      if (window.supabaseClient) {
+        loadCloudState(true).catch(() => {});
+      }
+    });
+  }
+
   // التهيئة الأولية
+  initNetworkStatusMonitoring();
   bindEvents();
   renderAll();
   initAuth();

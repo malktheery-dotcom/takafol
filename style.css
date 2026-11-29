@@ -2208,10 +2208,15 @@ textarea {
 }
 
 .report-card {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 12px 14px;
-  gap: 8px;
+  min-height: unset !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 10px !important;
 }
 
 .report-card-top {
@@ -2395,18 +2400,6 @@ textarea {
   .report-actions-bar input[type="text"] {
     min-height: 36px;
   }
-}
-
-.report-card {
-  min-height: unset !important;
-  height: auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: flex-start !important;
-  align-items: stretch !important;
-  gap: 8px !important;
-  padding: 12px 14px !important;
-  margin-bottom: 10px !important;
 }
 
 .report-card > * {
@@ -2634,4 +2627,22 @@ textarea {
 #admin-users-list .admin-controls .btn {
   min-height: 36px;
   font-size: 12px;
+}
+
+/* شريط تنبيه انقطاع الاتصال بالإنترنت */
+.offline-banner {
+  background: #B45309;
+  color: #FFFFFF;
+  text-align: center;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  position: sticky;
+  top: 0;
+  z-index: 95;
+}
+
+.offline-banner[hidden] {
+  display: none !important;
 }
