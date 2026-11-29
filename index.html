@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261130" />
+  <link rel="stylesheet" href="./style.css?v=20261131" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -162,48 +162,83 @@
 
       <!-- قسم تبرعات تناسب الاحتياجات -->
       <section class="container section-block">
-        <div class="section-header">
-          <div>
-            <h2>تبرعات تناسب الاحتياجات</h2>
-            <p class="section-sub">مطابقة ذكية بين التبرعات المتاحة وغير المنتهية والاحتياجات المفتوحة</p>
+        <div class="section-card-container">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+                <path d="M5 3v4M19 17v4M3 5h4M17 19h4"/>
+              </svg>
+              <h2>تبرعات تناسب الاحتياجات</h2>
+            </div>
+          </div>
+          <p class="section-card-subtitle">مطابقة ذكية بين التبرعات المتاحة وغير المنتهية والاحتياجات المفتوحة</p>
+          <div class="section-card-body">
+            <div id="home-matched-donations-grid" class="cards-grid"></div>
           </div>
         </div>
-        <div id="home-matched-donations-grid" class="cards-grid"></div>
       </section>
 
       <!-- قائمة التبرعات المتاحة -->
       <section class="container section-block">
-        <div class="section-header">
-          <div>
-            <h2>التبرعات المتاحة</h2>
-            <p class="section-sub">مبادرات جود وعطاء متوفرة حاليًا للتسليم</p>
+        <div class="section-card-container">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1"/>
+                <path d="M12 8v13"/>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+              </svg>
+              <h2>التبرعات المتاحة</h2>
+            </div>
+            <button type="button" class="section-banner-action" data-nav="donations">عرض الكل</button>
           </div>
-          <button type="button" class="text-link" data-nav="donations">عرض الكل</button>
+          <p class="section-card-subtitle">مبادرات جود وعطاء متوفرة حاليًا للتسليم</p>
+          <div class="section-card-body">
+            <div id="home-donations-grid" class="cards-grid"></div>
+          </div>
         </div>
-        <div id="home-donations-grid" class="cards-grid"></div>
       </section>
 
       <!-- قسم احتياجات يمكنك المساهمة في إكمالها -->
       <section class="container section-block">
-        <div class="section-header">
-          <div>
-            <h2>احتياجات يمكنك المساهمة في إكمالها</h2>
-            <p class="section-sub">أكمل فرحة محتاج — احتياجات تشاركية يمكن أن يساهم فيها أكثر من متبرع حتى تكتمل</p>
+        <div class="section-card-container">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <h2>احتياجات يمكنك المساهمة في إكمالها</h2>
+            </div>
+          </div>
+          <p class="section-card-subtitle">أكمل فرحة محتاج — احتياجات تشاركية يمكن أن يساهم فيها أكثر من متبرع حتى تكتمل</p>
+          <div class="section-card-body">
+            <div id="home-shared-needs-grid" class="cards-grid"></div>
           </div>
         </div>
-        <div id="home-shared-needs-grid" class="cards-grid"></div>
       </section>
 
       <!-- قائمة الاحتياجات العاجلة -->
       <section class="container section-block" id="urgent-needs-section">
-        <div class="section-header">
-          <div>
-            <h2>الاحتياجات العاجلة</h2>
-            <p class="section-sub">طلبات معتمدة تُعرض دون أسماء أو أرقام هواتف حفاظًا على الكرامة</p>
+        <div class="section-card-container">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              </svg>
+              <h2>الاحتياجات العاجلة</h2>
+            </div>
+            <button type="button" class="section-banner-action" id="open-need-from-home">تقديم طلب احتياج</button>
           </div>
-          <button type="button" class="text-link" id="open-need-from-home">تقديم طلب احتياج</button>
+          <p class="section-card-subtitle">طلبات معتمدة تُعرض دون أسماء أو أرقام هواتف حفاظًا على الكرامة</p>
+          <div class="section-card-body">
+            <div id="home-needs-grid" class="cards-grid"></div>
+          </div>
         </div>
-        <div id="home-needs-grid" class="cards-grid"></div>
       </section>
 
       <!-- قسم سواعد الخير للمتطوعين -->
@@ -809,192 +844,267 @@
           <button type="button" class="chip" data-admin-tab="reports">البلاغات وسجل التدقيق</button>
         </div>
 
-        <div class="admin-section" data-admin-section="content">
-          <div class="admin-section-head">
-            <h2>إدارة التبرعات</h2>
-            <div class="admin-filter-bar">
-              <input type="search" id="admin-donations-search" placeholder="بحث في التبرعات..." aria-label="بحث في التبرعات" />
-              <select id="admin-donations-filter" aria-label="تصفية التبرعات">
-                <option value="all">الكل</option>
-                <option value="visible">الظاهرة فقط</option>
-                <option value="hidden">المخفية فقط</option>
-                <option value="expired">المنتهية الصلاحية</option>
-              </select>
+        <div class="admin-section section-card-container" data-admin-section="content">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1"/>
+                <path d="M12 8v13"/>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+              </svg>
+              <h2>إدارة التبرعات</h2>
             </div>
           </div>
-          <div id="admin-donations-list" class="admin-list"></div>
-        </div>
-
-        <div class="admin-section" data-admin-section="content">
-          <div class="admin-section-head">
-            <h2>إدارة الاحتياجات وتغيير الحالات</h2>
-            <div class="admin-filter-bar">
-              <input type="search" id="admin-needs-search" placeholder="بحث في الاحتياجات..." aria-label="بحث في الاحتياجات" />
-              <select id="admin-needs-filter" aria-label="تصفية الاحتياجات">
-                <option value="all">الكل</option>
-                <option value="visible">الظاهرة فقط</option>
-                <option value="hidden">المخفية فقط</option>
-                <option value="قيد المراجعة">قيد المراجعة</option>
-                <option value="معتمد">معتمد</option>
-                <option value="جارٍ التنسيق">جارٍ التنسيق</option>
-                <option value="اكتمل جزئيًا">اكتمل جزئيًا</option>
-                <option value="اكتملت الحاجة">اكتملت الحاجة</option>
-              </select>
-            </div>
-          </div>
-          <div id="admin-needs-list" class="admin-list"></div>
-        </div>
-
-        <div class="admin-section" data-admin-section="members">
-          <div class="admin-section-head">
-            <h2>إدارة الأعضاء والصلاحيات</h2>
-            <div class="admin-filter-bar">
-              <input type="search" id="admin-users-search" placeholder="بحث بالاسم، الجوال، البريد، أو المنطقة..." aria-label="بحث في المستخدمين" />
-              <select id="admin-users-role-filter" aria-label="تصفية حسب الدور">
-                <option value="all">كل الأدوار</option>
-                <option value="user">مستخدم عادي</option>
-                <option value="donor">متبرع</option>
-                <option value="volunteer">متطوع</option>
-                <option value="admin">مدير النظام</option>
-              </select>
-            </div>
-          </div>
-          <div id="admin-users-list" class="admin-list"></div>
-        </div>
-
-        <div class="admin-section" data-admin-section="linking">
-          <div class="admin-section-head">
-            <h2>ربط المتبرعين بأصحاب الاحتياج وإرسال البيانات</h2>
-          </div>
-          <div class="linking-card">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="link-donor-select">اختيار المتبرع <span class="req">*</span></label>
-                <select id="link-donor-select">
-                  <option value="">-- اختر متبرعًا --</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="link-donation-select">التبرع المرتبط (اختياري)</label>
-                <select id="link-donation-select">
-                  <option value="">-- بدون تبرع محدد --</option>
+          <div class="section-card-body">
+            <div class="admin-section-head">
+              <div class="admin-filter-bar">
+                <input type="search" id="admin-donations-search" placeholder="بحث في التبرعات..." aria-label="بحث في التبرعات" />
+                <select id="admin-donations-filter" aria-label="تصفية التبرعات">
+                  <option value="all">الكل</option>
+                  <option value="visible">الظاهرة فقط</option>
+                  <option value="hidden">المخفية فقط</option>
+                  <option value="expired">المنتهية الصلاحية</option>
                 </select>
               </div>
             </div>
+            <div id="admin-donations-list" class="admin-list"></div>
+          </div>
+        </div>
 
-            <div class="form-group">
-              <label for="link-need-select">اختيار طلب الاحتياج <span class="req">*</span></label>
-              <select id="link-need-select">
-                <option value="">-- اختر احتياجًا --</option>
-              </select>
+        <div class="admin-section section-card-container" data-admin-section="content">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+              <h2>إدارة الاحتياجات وتغيير الحالات</h2>
             </div>
+          </div>
+          <div class="section-card-body">
+            <div class="admin-section-head">
+              <div class="admin-filter-bar">
+                <input type="search" id="admin-needs-search" placeholder="بحث في الاحتياجات..." aria-label="بحث في الاحتياجات" />
+                <select id="admin-needs-filter" aria-label="تصفية الاحتياجات">
+                  <option value="all">الكل</option>
+                  <option value="visible">الظاهرة فقط</option>
+                  <option value="hidden">المخفية فقط</option>
+                  <option value="قيد المراجعة">قيد المراجعة</option>
+                  <option value="معتمد">معتمد</option>
+                  <option value="جارٍ التنسيق">جارٍ التنسيق</option>
+                  <option value="اكتمل جزئيًا">اكتمل جزئيًا</option>
+                  <option value="اكتملت الحاجة">اكتملت الحاجة</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-needs-list" class="admin-list"></div>
+          </div>
+        </div>
 
-            <div class="linking-fields-box">
-              <div class="linking-fields-head">
-                <strong>البيانات المراد إرسالها للمتبرع:</strong>
-                <div class="linking-presets">
-                  <button type="button" class="btn btn-ghost btn-sm" id="link-preset-full">البيانات كاملة</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="link-preset-partial">بيانات جزئية (الاسم والمنطقة فقط)</button>
+        <div class="admin-section section-card-container" data-admin-section="members">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <h2>إدارة الأعضاء والصلاحيات</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <div class="admin-section-head">
+              <div class="admin-filter-bar">
+                <input type="search" id="admin-users-search" placeholder="بحث بالاسم، الجوال، البريد، أو المنطقة..." aria-label="بحث في المستخدمين" />
+                <select id="admin-users-role-filter" aria-label="تصفية حسب الدور">
+                  <option value="all">كل الأدوار</option>
+                  <option value="user">مستخدم عادي</option>
+                  <option value="donor">متبرع</option>
+                  <option value="volunteer">متطوع</option>
+                  <option value="admin">مدير النظام</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-users-list" class="admin-list"></div>
+          </div>
+        </div>
+
+        <div class="admin-section section-card-container" data-admin-section="linking">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <h2>ربط المتبرعين بأصحاب الاحتياج وإرسال البيانات</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <div class="linking-card">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="link-donor-select">اختيار المتبرع <span class="req">*</span></label>
+                  <select id="link-donor-select">
+                    <option value="">-- اختر متبرعًا --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="link-donation-select">التبرع المرتبط (اختياري)</label>
+                  <select id="link-donation-select">
+                    <option value="">-- بدون تبرع محدد --</option>
+                  </select>
                 </div>
               </div>
-              <div class="linking-checkboxes">
-                <label class="checkbox-pill"><input type="checkbox" id="link-chk-name" checked /> الاسم الكامل لصاحب الحاجة</label>
-                <label class="checkbox-pill"><input type="checkbox" id="link-chk-phone" checked /> رقم الجوال</label>
-                <label class="checkbox-pill"><input type="checkbox" id="link-chk-region" checked /> المحافظة والمديرية</label>
-                <label class="checkbox-pill"><input type="checkbox" id="link-chk-location" checked /> الموقع التفصيلي</label>
-                <label class="checkbox-pill"><input type="checkbox" id="link-chk-description" checked /> وصف الاحتياج والكمية</label>
+
+              <div class="form-group">
+                <label for="link-need-select">اختيار طلب الاحتياج <span class="req">*</span></label>
+                <select id="link-need-select">
+                  <option value="">-- اختر احتياجًا --</option>
+                </select>
               </div>
-            </div>
 
-            <div class="form-group">
-              <label for="link-notes">ملاحظات إضافية للتنسيق (اختياري)</label>
-              <input type="text" id="link-notes" placeholder="مثال: يرجى التواصل قبل التوجه للموقع..." />
-            </div>
+              <div class="linking-fields-box">
+                <div class="linking-fields-head">
+                  <strong>البيانات المراد إرسالها للمتبرع:</strong>
+                  <div class="linking-presets">
+                    <button type="button" class="btn btn-ghost btn-sm" id="link-preset-full">البيانات كاملة</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="link-preset-partial">بيانات جزئية (الاسم والمنطقة فقط)</button>
+                  </div>
+                </div>
+                <div class="linking-checkboxes">
+                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-name" checked /> الاسم الكامل لصاحب الحاجة</label>
+                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-phone" checked /> رقم الجوال</label>
+                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-region" checked /> المحافظة والمديرية</label>
+                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-location" checked /> الموقع التفصيلي</label>
+                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-description" checked /> وصف الاحتياج والكمية</label>
+                </div>
+              </div>
 
-            <div class="form-group">
-              <label for="link-preview-text">معاينة بطاقة البيانات المنسقة</label>
-              <textarea id="link-preview-text" rows="6" readonly class="linking-preview-textarea"></textarea>
-            </div>
+              <div class="form-group">
+                <label for="link-notes">ملاحظات إضافية للتنسيق (اختياري)</label>
+                <input type="text" id="link-notes" placeholder="مثال: يرجى التواصل قبل التوجه للموقع..." />
+              </div>
 
-            <div class="linking-actions">
-              <button type="button" class="btn btn-primary" id="link-send-inapp-btn">إرسال كإشعار داخل التطبيق</button>
-              <button type="button" class="btn btn-secondary" id="link-copy-card-btn">نسخ بطاقة البيانات المنسقة</button>
-              <button type="button" class="btn btn-whatsapp" id="link-whatsapp-btn">إرسال عبر واتساب</button>
-            </div>
-          </div>
+              <div class="form-group">
+                <label for="link-preview-text">معاينة بطاقة البيانات المنسقة</label>
+                <textarea id="link-preview-text" rows="6" readonly class="linking-preview-textarea"></textarea>
+              </div>
 
-          <h3 style="margin-top:20px;margin-bottom:10px;font-size:1rem;">سجل عمليات الربط السابقة</h3>
-          <div id="admin-links-history" class="admin-list"></div>
-        </div>
-
-        <div class="admin-section" data-admin-section="reports">
-          <div class="admin-section-head">
-            <h2>مركز البلاغات الإدارية</h2>
-            <div class="admin-filter-bar reports-toolbar">
-              <input type="search" id="admin-reports-search" placeholder="بحث في السبب، التفاصيل، المُبلِّغ، أو العنصر..." aria-label="بحث في البلاغات" />
-              <select id="admin-reports-filter" aria-label="تصفية حسب الحالة">
-                <option value="all">كل الحالات</option>
-                <option value="pending">جديد / بانتظار المراجعة</option>
-                <option value="open">مفتوح</option>
-                <option value="in_review">قيد المراجعة</option>
-                <option value="resolved">تمت المعالجة</option>
-                <option value="dismissed">مرفوض</option>
-              </select>
-              <select id="admin-reports-type-filter" aria-label="تصفية حسب نوع الهدف">
-                <option value="all">كل الأنواع</option>
-                <option value="donation">تبرع</option>
-                <option value="need">طلب احتياج</option>
-                <option value="user">عضو</option>
-                <option value="volunteer">متطوع</option>
-                <option value="other">أخرى</option>
-              </select>
-              <button type="button" class="btn btn-ghost btn-sm" id="admin-reports-bulk-resolved-btn">حذف البلاغات المعالجة والمرفوضة</button>
-              <button type="button" class="btn btn-danger btn-sm" id="admin-reports-bulk-all-btn">حذف جميع البلاغات</button>
-            </div>
-          </div>
-
-          <div class="reports-kpi-grid">
-            <div class="reports-kpi-card">
-              <span class="reports-kpi-value" id="reports-stat-total">0</span>
-              <span class="reports-kpi-label">إجمالي البلاغات</span>
-            </div>
-            <div class="reports-kpi-card is-warning">
-              <span class="reports-kpi-value" id="reports-stat-pending">0</span>
-              <span class="reports-kpi-label">بانتظار المراجعة</span>
-            </div>
-            <div class="reports-kpi-card is-success">
-              <span class="reports-kpi-value" id="reports-stat-resolved">0</span>
-              <span class="reports-kpi-label">تمت معالجتها</span>
-            </div>
-            <div class="reports-kpi-card is-muted">
-              <span class="reports-kpi-value" id="reports-stat-dismissed">0</span>
-              <span class="reports-kpi-label">بلاغات مرفوضة</span>
-            </div>
-          </div>
-
-          <div id="admin-reports-list" class="admin-list"></div>
-        </div>
-
-        <div class="admin-section" data-admin-section="reports">
-          <div class="admin-section-head">
-            <h2>سجل التدقيق الإداري</h2>
-            <div class="admin-filter-bar audit-toolbar">
-              <input type="search" id="admin-audit-search" placeholder="بحث باسم المنفّذ أو العنوان أو التفاصيل..." aria-label="بحث في سجل التدقيق" />
-              <select id="admin-audit-category-filter" aria-label="تصفية حسب نوع العملية">
-                <option value="all">كل العمليات</option>
-                <option value="members">إدارة الأعضاء والصلاحيات</option>
-                <option value="contributions">المساهمات والربط</option>
-                <option value="content">الاحتياجات والتبرعات</option>
-                <option value="reports">البلاغات والنظام</option>
-              </select>
-              <div class="audit-toolbar-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-csv-btn">تصدير CSV</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-json-btn">تصدير JSON</button>
-                <button type="button" class="btn btn-danger btn-sm" id="admin-audit-cleanup-btn">تنظيف السجلات القديمة</button>
+              <div class="linking-actions">
+                <button type="button" class="btn btn-primary" id="link-send-inapp-btn">إرسال كإشعار داخل التطبيق</button>
+                <button type="button" class="btn btn-secondary" id="link-copy-card-btn">نسخ بطاقة البيانات المنسقة</button>
+                <button type="button" class="btn btn-whatsapp" id="link-whatsapp-btn">إرسال عبر واتساب</button>
               </div>
             </div>
           </div>
-          <div id="admin-audit-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section section-card-container" data-admin-section="linking">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M12 7v5l4 2"/>
+              </svg>
+              <h2>سجل عمليات الربط السابقة</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <div id="admin-links-history" class="admin-list"></div>
+          </div>
+        </div>
+
+        <div class="admin-section section-card-container" data-admin-section="reports">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+                <line x1="4" y1="22" x2="4" y2="15"/>
+              </svg>
+              <h2>مركز البلاغات الإدارية</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <div class="admin-section-head">
+              <div class="admin-filter-bar reports-toolbar">
+                <input type="search" id="admin-reports-search" placeholder="بحث في السبب، التفاصيل، المُبلِّغ، أو العنصر..." aria-label="بحث في البلاغات" />
+                <select id="admin-reports-filter" aria-label="تصفية حسب الحالة">
+                  <option value="all">كل الحالات</option>
+                  <option value="pending">جديد / بانتظار المراجعة</option>
+                  <option value="open">مفتوح</option>
+                  <option value="in_review">قيد المراجعة</option>
+                  <option value="resolved">تمت المعالجة</option>
+                  <option value="dismissed">مرفوض</option>
+                </select>
+                <select id="admin-reports-type-filter" aria-label="تصفية حسب نوع الهدف">
+                  <option value="all">كل الأنواع</option>
+                  <option value="donation">تبرع</option>
+                  <option value="need">طلب احتياج</option>
+                  <option value="user">عضو</option>
+                  <option value="volunteer">متطوع</option>
+                  <option value="other">أخرى</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm" id="admin-reports-bulk-resolved-btn">حذف البلاغات المعالجة والمرفوضة</button>
+                <button type="button" class="btn btn-danger btn-sm" id="admin-reports-bulk-all-btn">حذف جميع البلاغات</button>
+              </div>
+            </div>
+
+            <div class="reports-kpi-grid">
+              <div class="reports-kpi-card">
+                <span class="reports-kpi-value" id="reports-stat-total">0</span>
+                <span class="reports-kpi-label">إجمالي البلاغات</span>
+              </div>
+              <div class="reports-kpi-card is-warning">
+                <span class="reports-kpi-value" id="reports-stat-pending">0</span>
+                <span class="reports-kpi-label">بانتظار المراجعة</span>
+              </div>
+              <div class="reports-kpi-card is-success">
+                <span class="reports-kpi-value" id="reports-stat-resolved">0</span>
+                <span class="reports-kpi-label">تمت معالجتها</span>
+              </div>
+              <div class="reports-kpi-card is-muted">
+                <span class="reports-kpi-value" id="reports-stat-dismissed">0</span>
+                <span class="reports-kpi-label">بلاغات مرفوضة</span>
+              </div>
+            </div>
+
+            <div id="admin-reports-list" class="admin-list"></div>
+          </div>
+        </div>
+
+        <div class="admin-section section-card-container" data-admin-section="reports">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              <h2>سجل التدقيق الإداري</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <div class="admin-section-head">
+              <div class="admin-filter-bar audit-toolbar">
+                <input type="search" id="admin-audit-search" placeholder="بحث باسم المنفّذ أو العنوان أو التفاصيل..." aria-label="بحث في سجل التدقيق" />
+                <select id="admin-audit-category-filter" aria-label="تصفية حسب نوع العملية">
+                  <option value="all">كل العمليات</option>
+                  <option value="members">إدارة الأعضاء والصلاحيات</option>
+                  <option value="contributions">المساهمات والربط</option>
+                  <option value="content">الاحتياجات والتبرعات</option>
+                  <option value="reports">البلاغات والنظام</option>
+                </select>
+                <div class="audit-toolbar-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-csv-btn">تصدير CSV</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="admin-audit-export-json-btn">تصدير JSON</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="admin-audit-cleanup-btn">تنظيف السجلات القديمة</button>
+                </div>
+              </div>
+            </div>
+            <div id="admin-audit-list" class="admin-list"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1253,6 +1363,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261130"></script>
+  <script src="./script.js?v=20261131"></script>
 </body>
 </html>

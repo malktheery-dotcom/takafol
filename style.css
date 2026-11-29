@@ -3,25 +3,25 @@
    ========================================================================== */
 
 :root {
-  --primary: #287D60;
-  --primary-dark: #1E614A;
+  --primary: #1B6B50;
+  --primary-dark: #14533E;
   --primary-soft: #E8F4EF;
-  --secondary: #D98268;
-  --secondary-dark: #C26C52;
+  --secondary: #D46A4E;
+  --secondary-dark: #BA583E;
   --secondary-soft: #FDF1ED;
-  --bg: #F6F8F7;
+  --bg: #EFF2F1;
   --surface: #FFFFFF;
   --text: #1E2925;
-  --text-muted: #5E6E68;
-  --muted: #5E6E68;
-  --border: #E2E8E5;
+  --text-muted: #5A6B65;
+  --muted: #5A6B65;
+  --border: #D5E0DB;
   --danger: #C94A4A;
   --danger-soft: #FDECEC;
   --warning: #C4821B;
   --warning-soft: #FEF6E7;
   --radius: 16px;
   --radius-sm: 10px;
-  --shadow: 0 4px 18px rgba(24, 48, 39, 0.06);
+  --shadow: 0 4px 14px rgba(27, 107, 80, 0.06);
   --shadow-lg: 0 10px 30px rgba(24, 48, 39, 0.12);
 }
 
@@ -526,20 +526,23 @@ textarea {
 
 .chip {
   flex-shrink: 0;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-muted);
-  padding: 6px 14px;
+  border: 1.5px solid #CFE0D8;
+  background: #FFFFFF;
+  color: #1B6B50;
+  padding: 7px 14px;
   border-radius: 999px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .chip.active {
-  background: var(--primary);
+  background: #1B6B50;
   color: #FFFFFF;
-  border-color: var(--primary);
+  border-color: #1B6B50;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(27, 107, 80, 0.22);
 }
 
 .active-filter-summary {
@@ -1111,13 +1114,15 @@ textarea {
   z-index: 50;
   height: calc(68px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.06);
+  background: #FFFFFF;
+  border-top: 1px solid #DCE4E0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
-  padding-inline: 4px;
+  padding-inline: 6px;
 }
 
 .bottom-nav-item {
@@ -1132,11 +1137,21 @@ textarea {
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-  padding: 6px 2px;
+  padding: 6px 4px;
+  margin-inline: 2px;
+  border-radius: 12px;
+  min-width: 0;
+  transition: background 0.2s, color 0.2s;
+}
+
+.bottom-nav-item[hidden] {
+  display: none !important;
 }
 
 .bottom-nav-item.active {
-  color: var(--primary);
+  background: rgba(27, 107, 80, 0.12);
+  color: #1B6B50;
+  border-radius: 12px;
 }
 
 .bottom-nav-fab {
@@ -1144,14 +1159,14 @@ textarea {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  border: 4px solid var(--surface);
-  background: var(--secondary);
+  border: 3px solid #FFFFFF;
+  background: #D46A4E;
   color: #FFFFFF;
   font-size: 1.7rem;
   font-weight: 700;
   line-height: 1;
-  margin-top: -24px;
-  box-shadow: 0 6px 18px rgba(217, 130, 104, 0.45);
+  margin-top: -22px;
+  box-shadow: 0 6px 18px rgba(212, 106, 78, 0.42);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -2451,4 +2466,172 @@ textarea {
 #admin-audit-list > div > div:first-child {
   flex: 0 0 auto !important;
   min-height: unset !important;
+}
+
+/* ==========================================================================
+   إطارات الأقسام المعزولة وعناوينها الخضراء + بطاقات الأعضاء المضغوطة
+   ========================================================================== */
+.section-card-container {
+  background: #FFFFFF;
+  border: 1.5px solid #D5E0DB;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(27, 107, 80, 0.06);
+  margin-bottom: 18px;
+}
+
+.section-card-header {
+  background: linear-gradient(135deg, #1B6B50 0%, #155741 100%);
+  color: #FFFFFF;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.section-card-title-group h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.35;
+}
+
+.section-card-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: #FFFFFF;
+}
+
+.section-banner-action {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.section-banner-action:hover,
+.section-banner-action:focus-visible {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.section-card-subtitle {
+  margin: 0;
+  padding: 10px 16px 0;
+  color: #5A6B65;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.section-card-body {
+  padding: 14px;
+}
+
+.section-card-body > .admin-section-head {
+  margin-bottom: 12px;
+}
+
+.section-card-body > .admin-section-head .admin-filter-bar {
+  width: 100%;
+}
+
+#view-admin .admin-section.section-card-container {
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+
+#view-admin .admin-section[hidden] {
+  display: none !important;
+}
+
+/* شريط التبويبات في لوحة الإدارة */
+.admin-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.admin-tabs-bar .chip {
+  border: 1.5px solid #CFE0D8;
+  background: #FFFFFF;
+  color: #1B6B50;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.admin-tabs-bar .chip.active {
+  background: #1B6B50;
+  color: #FFFFFF;
+  border-color: #1B6B50;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(27, 107, 80, 0.22);
+}
+
+/* إصلاح تمدد بطاقات الأعضاء في لوحة الإدارة */
+#admin-users-list > div,
+#admin-users-list > .admin-row,
+#admin-members-list > div,
+.member-card {
+  min-height: unset !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 10px !important;
+}
+
+#admin-users-list > div > *,
+#admin-users-list > .admin-row > *,
+#admin-members-list > div > *,
+.member-card > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+#admin-users-list > div > div:first-child,
+#admin-users-list > .admin-row > div:first-child,
+#admin-members-list > div > div:first-child,
+.member-card > div:first-child {
+  flex: 0 0 auto !important;
+  min-height: unset !important;
+}
+
+#admin-users-list .admin-controls,
+#admin-members-list .admin-controls,
+.member-card .admin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid #EDF2EF;
+}
+
+#admin-users-list .admin-controls select,
+#admin-users-list .admin-controls .btn {
+  min-height: 36px;
+  font-size: 12px;
 }
