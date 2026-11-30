@@ -1979,10 +1979,16 @@ textarea {
 .linking-presets .btn {
   height: 36px;
   min-height: 36px;
-  font-size: 12px;
+  min-width: 0;
+  font-size: 11px;
+  padding: 6px 8px;
   width: 100%;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .linking-checkboxes {
