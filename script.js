@@ -348,6 +348,11 @@
       description: 'استلام إشعارات طلبات المساهمة الفورية مع كامل بيانات صاحب الحاجة والقدرة على اعتمادها أو رفضها.'
     },
     {
+      key: 'can_view_contact_messages',
+      label: 'إشعارات تواصل معنا',
+      description: 'استقبال إشعارات رسائل الزوار والأعضاء الواردة عبر نموذج تواصل معنا والرد عليها مباشرة.'
+    },
+    {
       key: 'can_link_donors_needs',
       label: 'ربط المتبرعين بأصحاب الاحتياج',
       description: 'الوصول إلى أداة الربط الذكي وإرسال بطاقات البيانات المنسقة للمتبرعين.'
@@ -2349,6 +2354,49 @@
                     }
                   </div>
                 `;
+              } else if (n.type === 'contact_message') {
+                const reportId = meta.report_id || n.related_id || '';
+                const subjectText = meta.subject || n.title || 'رسالة تواصل';
+                const fullMsg = meta.message || n.message || '';
+                const senderName = meta.sender_name || (meta.is_guest ? 'زائر غير مسجل' : 'عضو مسجل');
+                const senderPhone = meta.sender_phone || '';
+                const isReplied = meta.reply_status === 'replied';
+                const canReply = isAdmin() || hasPermission('can_view_contact_messages');
+
+                extraHtml = `
+                  <div class="notif-contact-box">
+                    <div class="notif-contact-meta">
+                      <span><strong>الموضوع:</strong> ${escapeHtml(subjectText)}</span>
+                      <span><strong>المرسل:</strong> ${escapeHtml(senderName)}</span>
+                      ${senderPhone ? `<span><strong>الجوال:</strong> <span dir="ltr">${escapeHtml(senderPhone)}</span></span>` : ''}
+                    </div>
+                    <div class="notif-contact-msg">${escapeHtml(fullMsg)}</div>
+                    ${
+                      isReplied
+                        ? `
+                          <div class="notif-replied-box">
+                            <span class="notif-replied-badge">✓ تم الرد</span>
+                            <div class="notif-replied-text">${escapeHtml(meta.reply_text || '')}</div>
+                            <small class="muted-text">بواسطة: ${escapeHtml(meta.replied_by_name || 'الإدارة')} ${meta.replied_at ? `• ${escapeHtml(formatArabicDateTime(meta.replied_at))}` : ''}</small>
+                          </div>
+                        `
+                        : canReply && reportId
+                          ? `
+                            <div class="notif-reply-toggle-row">
+                              <button type="button" class="btn btn-secondary btn-sm" data-toggle-contact-reply="${escapeHtml(n.id)}">رد على الرسالة</button>
+                            </div>
+                            <div id="contact-reply-box-${escapeHtml(n.id)}" class="notif-reply-box" hidden>
+                              <textarea id="contact-reply-input-${escapeHtml(n.id)}" rows="3" maxlength="2000" aria-label="نص الرد"></textarea>
+                              <div class="notif-reply-actions">
+                                <button type="button" class="btn btn-primary btn-sm" data-send-contact-reply="${escapeHtml(reportId)}" data-notif-id="${escapeHtml(n.id)}">إرسال الرد</button>
+                                ${senderPhone ? `<button type="button" class="btn btn-whatsapp btn-sm" data-wa-contact-reply="${escapeHtml(senderPhone)}" data-notif-id="${escapeHtml(n.id)}" data-subject="${escapeHtml(subjectText)}">رد عبر واتساب</button>` : ''}
+                              </div>
+                            </div>
+                          `
+                          : ''
+                    }
+                  </div>
+                `;
               }
 
               return `
@@ -2712,6 +2760,7 @@
     report_deleted: { label: 'حذف بلاغ', icon: '🗑️', badgeClass: 'audit-badge-delete', category: 'reports' },
     reports_bulk_deleted: { label: 'تنظيف البلاغات', icon: '🧹', badgeClass: 'audit-badge-delete', category: 'reports' },
     report_action_taken: { label: 'إجراء فوري على بلاغ', icon: '⚡', badgeClass: 'audit-badge-add', category: 'reports' },
+    contact_message_replied: { label: 'الرد على رسالة تواصل', icon: '💬', badgeClass: 'audit-badge-add', category: 'reports' },
     contribution_approved: { label: 'اعتماد مساهمة', icon: '✅', badgeClass: 'audit-badge-add', category: 'contributions' },
     contribution_rejected: { label: 'رفض مساهمة', icon: '❌', badgeClass: 'audit-badge-delete', category: 'contributions' },
     donor_need_linked: { label: 'ربط متبرع بصاحب احتياج', icon: '🤝', badgeClass: 'audit-badge-add', category: 'contributions' },
@@ -4469,6 +4518,70 @@
         await withButtonLoading(reviewContribBtn, () =>
           reviewNeedContribution(reviewContribBtn.dataset.reviewContribution, reviewContribBtn.dataset.decision)
         );
+        return;
+      }
+
+      const toggleReplyBtn = e.target.closest('[data-toggle-contact-reply]');
+      if (toggleReplyBtn) {
+        const notifId = toggleReplyBtn.dataset.toggleContactReply;
+        const box = document.getElementById(`contact-reply-box-${notifId}`);
+        if (box) {
+          box.hidden = !box.hidden;
+          if (!box.hidden) {
+            document.getElementById(`contact-reply-input-${notifId}`)?.focus();
+          }
+        }
+        return;
+      }
+
+      const sendReplyBtn = e.target.closest('[data-send-contact-reply]');
+      if (sendReplyBtn) {
+        const reportId = sendReplyBtn.dataset.sendContactReply;
+        const notifId = sendReplyBtn.dataset.notifId;
+        const inputEl = document.getElementById(`contact-reply-input-${notifId}`);
+        const replyText = inputEl ? inputEl.value.trim() : '';
+        if (!replyText) {
+          showToast('يرجى كتابة نص الرد أولًا.', 'error');
+          inputEl?.focus();
+          return;
+        }
+        if (!ensureCloudClient()) return;
+        await withButtonLoading(sendReplyBtn, async () => {
+          try {
+            const { error } = await window.supabaseClient.rpc('reply_to_contact_message', {
+              p_report_id: reportId,
+              p_reply_text: replyText
+            });
+            if (error) {
+              showToast(`تعذر إرسال الرد: ${formatCloudError(error)}`, 'error');
+              return;
+            }
+            showToast('تم إرسال الرد على رسالة التواصل بنجاح!', 'success');
+            await loadCommunicationsCloudData();
+            renderCommunications();
+            updateAuthHeaderAndGuards();
+          } catch (err) {
+            console.error('reply_to_contact_message error:', err);
+            notifyCloudError(formatCloudError(err));
+          }
+        });
+        return;
+      }
+
+      const waReplyBtn = e.target.closest('[data-wa-contact-reply]');
+      if (waReplyBtn) {
+        const rawPhone = (waReplyBtn.dataset.waContactReply || '').replace(/[^\d]/g, '');
+        const notifId = waReplyBtn.dataset.notifId;
+        const subject = waReplyBtn.dataset.subject || '';
+        const inputEl = document.getElementById(`contact-reply-input-${notifId}`);
+        const replyText = inputEl ? inputEl.value.trim() : '';
+        const waText = replyText
+          ? `*رد من إدارة تكافل*${subject ? `\n*بخصوص:* ${subject}` : ''}\n\n${replyText}`
+          : `*مرحبًا، نتواصل معكم من إدارة منصة تكافل*${subject ? ` بخصوص: ${subject}` : ''}`;
+        const waUrl = rawPhone
+          ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(waText)}`
+          : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
         return;
       }
 

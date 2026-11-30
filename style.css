@@ -3115,3 +3115,110 @@ textarea {
 .btn-contact-wa:hover {
   background: #128C7E;
 }
+
+/* ==========================================================================
+   بطاقة إشعار "تواصل معنا" والرد المباشر (المرحلة التاسعة عشرة)
+   ========================================================================== */
+.notif-contact-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #F8FBF9;
+  border: 1px solid #D7E4DE;
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.notif-contact-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.notif-contact-msg {
+  background: #FFFFFF;
+  border: 1px solid #E5EFEA;
+  border-radius: 8px;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.notif-reply-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.notif-reply-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #D7E4DE;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notif-reply-box[hidden] {
+  display: none !important;
+}
+
+.notif-reply-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #D7E4DE;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  min-height: 76px;
+  resize: vertical;
+  background: #FFFFFF;
+  color: var(--text);
+}
+
+.notif-reply-box textarea:focus {
+  outline: none;
+  border-color: #1B6B50;
+  box-shadow: 0 0 0 3px rgba(27, 107, 80, 0.12);
+}
+
+.notif-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notif-replied-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #ECF7F2;
+  border: 1px solid #BFE3D2;
+  border-radius: 8px;
+  font-size: 0.83rem;
+}
+
+.notif-replied-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #1B6B50;
+  color: #FFFFFF;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.notif-replied-text {
+  color: var(--text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  margin-bottom: 4px;
+}
