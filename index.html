@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261202" />
+  <link rel="stylesheet" href="./style.css?v=20261203" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -353,6 +353,16 @@
               <input type="file" id="donation-image" accept="image/*" />
               <small class="hint">اختياري: يتم ضغط الصور الكبيرة وتحجيمها تلقائيًا بصيغة WebP قبل الرفع.</small>
               <div id="donation-image-status" class="image-prep-status" hidden></div>
+              <div id="donation-image-preview-box" class="selected-image-preview-box" hidden>
+                <div class="selected-image-preview-info">
+                  <img id="donation-image-preview-thumb" class="selected-image-preview-thumb" src="" alt="معاينة الصورة المختارة" />
+                  <div class="selected-image-preview-meta">
+                    <strong id="donation-image-preview-name"></strong>
+                    <small id="donation-image-preview-status"></small>
+                  </div>
+                </div>
+                <button type="button" class="selected-image-remove-btn" id="donation-image-remove-btn" aria-label="حذف الصورة المختارة">✕ حذف الصورة</button>
+              </div>
             </div>
 
             <div class="form-actions">
@@ -438,6 +448,16 @@
                 <input type="file" id="need-image" accept="image/*" />
                 <small class="hint">يتم ضغط الصور الكبيرة تلقائيًا قبل الحفظ.</small>
                 <div id="need-image-status" class="image-prep-status" hidden></div>
+                <div id="need-image-preview-box" class="selected-image-preview-box" hidden>
+                  <div class="selected-image-preview-info">
+                    <img id="need-image-preview-thumb" class="selected-image-preview-thumb" src="" alt="معاينة الصورة المختارة" />
+                    <div class="selected-image-preview-meta">
+                      <strong id="need-image-preview-name"></strong>
+                      <small id="need-image-preview-status"></small>
+                    </div>
+                  </div>
+                  <button type="button" class="selected-image-remove-btn" id="need-image-remove-btn" aria-label="حذف الصورة المختارة">✕ حذف الصورة</button>
+                </div>
               </div>
             </div>
 
@@ -1368,6 +1388,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261202"></script>
+  <script src="./script.js?v=20261203"></script>
 </body>
 </html>

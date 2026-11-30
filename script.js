@@ -1436,6 +1436,66 @@
     });
   }
 
+  function clearSelectedImage(inputId, statusId, previewPrefix) {
+    const inputEl = document.getElementById(inputId);
+    const statusEl = document.getElementById(statusId);
+    const previewBox = document.getElementById(`${previewPrefix}-preview-box`);
+    const thumbEl = document.getElementById(`${previewPrefix}-preview-thumb`);
+    const nameEl = document.getElementById(`${previewPrefix}-preview-name`);
+    const metaEl = document.getElementById(`${previewPrefix}-preview-status`);
+
+    if (inputEl) {
+      inputEl.value = '';
+      inputEl._preparedFile = null;
+      inputEl._preparedDataUrl = '';
+      inputEl._preparedInfo = null;
+      if (inputEl._previewObjectUrl) {
+        URL.revokeObjectURL(inputEl._previewObjectUrl);
+        inputEl._previewObjectUrl = '';
+      }
+    }
+    if (previewBox) previewBox.hidden = true;
+    if (thumbEl) thumbEl.src = '';
+    if (nameEl) nameEl.textContent = '';
+    if (metaEl) metaEl.textContent = '';
+    if (statusEl) renderImageStatusBox(statusEl, null);
+  }
+
+  function showSelectedImagePreview(inputEl, file, previewPrefix, preparedInfo = null) {
+    const previewBox = document.getElementById(`${previewPrefix}-preview-box`);
+    const thumbEl = document.getElementById(`${previewPrefix}-preview-thumb`);
+    const nameEl = document.getElementById(`${previewPrefix}-preview-name`);
+    const metaEl = document.getElementById(`${previewPrefix}-preview-status`);
+    if (!previewBox || !file) return;
+
+    if (thumbEl) {
+      if (preparedInfo?.dataUrl) {
+        if (inputEl?._previewObjectUrl) {
+          URL.revokeObjectURL(inputEl._previewObjectUrl);
+          inputEl._previewObjectUrl = '';
+        }
+        thumbEl.src = preparedInfo.dataUrl;
+      } else {
+        if (inputEl?._previewObjectUrl) {
+          URL.revokeObjectURL(inputEl._previewObjectUrl);
+        }
+        const objUrl = URL.createObjectURL(file);
+        if (inputEl) inputEl._previewObjectUrl = objUrl;
+        thumbEl.src = objUrl;
+      }
+    }
+
+    if (nameEl) {
+      nameEl.textContent = file.name || 'صورة مختارة';
+    }
+    if (metaEl) {
+      metaEl.textContent = preparedInfo
+        ? `✓ جاهزة (${preparedInfo.format}) • ${formatBytesLabel(preparedInfo.originalSize)} ← ${formatBytesLabel(preparedInfo.finalSize)}`
+        : 'جارٍ تجهيز الصورة وضغطها تلقائيًا...';
+    }
+    previewBox.hidden = false;
+  }
+
   function renderImageStatusBox(statusEl, info, errorMsg = '') {
     if (!statusEl) return;
     if (errorMsg) {
@@ -1445,6 +1505,12 @@
       return;
     }
     if (!info) {
+      statusEl.hidden = true;
+      statusEl.innerHTML = '';
+      return;
+    }
+    // إذا كان صندوق المعاينة الجديد موجوداً، نكتفي بعرضه لتجنب تكرار المعاينة
+    if (statusEl.dataset.hasPreviewBox === '1') {
       statusEl.hidden = true;
       statusEl.innerHTML = '';
       return;
@@ -1472,6 +1538,7 @@
       const prepared = await compressImageFile(file);
       fileInput._preparedFile = file;
       fileInput._preparedDataUrl = prepared.dataUrl;
+      fileInput._preparedInfo = prepared;
       renderImageStatusBox(statusEl, prepared);
       return prepared.dataUrl;
     } catch (err) {
@@ -1480,28 +1547,62 @@
     }
   }
 
-  function bindImageCompressionInput(inputId, statusId) {
+  function bindImageCompressionInput(inputId, statusId, previewPrefix = '') {
     const inputEl = document.getElementById(inputId);
     const statusEl = document.getElementById(statusId);
     if (!inputEl) return;
 
+    if (previewPrefix && statusEl) {
+      statusEl.dataset.hasPreviewBox = '1';
+    }
+
+    const removeBtn = previewPrefix ? document.getElementById(`${previewPrefix}-remove-btn`) : null;
+    if (removeBtn) {
+      removeBtn.addEventListener('click', () => {
+        clearSelectedImage(inputId, statusId, previewPrefix);
+        showToast('تم حذف الصورة المختارة.', 'success');
+      });
+    }
+
+    const parentForm = inputEl.closest('form');
+    if (parentForm && previewPrefix) {
+      parentForm.addEventListener('reset', () => {
+        setTimeout(() => clearSelectedImage(inputId, statusId, previewPrefix), 0);
+      });
+    }
+
     inputEl.addEventListener('change', async () => {
       inputEl._preparedFile = null;
       inputEl._preparedDataUrl = '';
+      inputEl._preparedInfo = null;
       const file = inputEl.files && inputEl.files[0];
       if (!file) {
-        renderImageStatusBox(statusEl, null);
+        if (previewPrefix) {
+          clearSelectedImage(inputId, statusId, previewPrefix);
+        } else {
+          renderImageStatusBox(statusEl, null);
+        }
         return;
       }
-      if (statusEl) {
+
+      if (previewPrefix) {
+        showSelectedImagePreview(inputEl, file, previewPrefix, null);
+      } else if (statusEl) {
         statusEl.hidden = false;
         statusEl.className = 'image-prep-status';
         statusEl.textContent = 'جارٍ فحص الصورة وضغطها تلقائيًا...';
       }
+
       try {
         await readOptionalImage(inputEl, statusEl);
+        if (previewPrefix && inputEl._preparedInfo) {
+          showSelectedImagePreview(inputEl, file, previewPrefix, inputEl._preparedInfo);
+        }
         showToast('تم تجهيز وضغط الصورة بنجاح.', 'success');
       } catch (err) {
+        if (previewPrefix) {
+          clearSelectedImage(inputId, statusId, previewPrefix);
+        }
         showToast(err.message, 'error');
       }
     });
@@ -3691,7 +3792,7 @@
     const form = document.getElementById('donation-form');
     form.reset();
     document.getElementById('donation-edit-id').value = editId;
-    renderImageStatusBox(document.getElementById('donation-image-status'), null);
+    clearSelectedImage('donation-image', 'donation-image-status', 'donation-image');
 
     const govSelect = document.getElementById('donation-gov');
     const distSelect = document.getElementById('donation-district');
@@ -3743,7 +3844,7 @@
     const form = document.getElementById('need-form');
     form.reset();
     document.getElementById('need-edit-id').value = editId;
-    renderImageStatusBox(document.getElementById('need-image-status'), null);
+    clearSelectedImage('need-image', 'need-image-status', 'need-image');
 
     const govSelect = document.getElementById('need-gov');
     const distSelect = document.getElementById('need-district');
@@ -3898,6 +3999,7 @@
           }
         }
 
+        clearSelectedImage('donation-image', 'donation-image-status', 'donation-image');
         await loadCloudState(true);
         navigateTo('home', { skipCloudRefresh: true });
       } catch (err) {
@@ -4038,6 +4140,7 @@
       }
     }
 
+    clearSelectedImage('need-image', 'need-image-status', 'need-image');
     navigateTo('my-requests', { skipCloudRefresh: true });
   }
 
@@ -4798,8 +4901,8 @@
     switchAuthMethod('reset', 'phone');
 
     initPasswordToggles();
-    bindImageCompressionInput('donation-image', 'donation-image-status');
-    bindImageCompressionInput('need-image', 'need-image-status');
+    bindImageCompressionInput('donation-image', 'donation-image-status', 'donation-image');
+    bindImageCompressionInput('need-image', 'need-image-status', 'need-image');
 
     document.getElementById('auth-login-form').addEventListener('submit', handleLoginSubmit);
     document.getElementById('auth-signup-form').addEventListener('submit', handleSignupSubmit);
