@@ -2652,3 +2652,56 @@ textarea {
 .offline-banner[hidden] {
   display: none !important;
 }
+
+/* ضغط بطاقات التبرعات والاحتياجات وسجل عمليات الربط السابقة في لوحة الإدارة */
+#admin-donations-list > div,
+#admin-donations-list > .admin-row,
+#admin-needs-list > div,
+#admin-needs-list > .admin-row,
+#admin-links-history > div,
+#admin-links-history > .admin-row,
+#admin-links-list > div,
+#admin-links-list > .admin-row {
+  min-height: unset !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 8px !important;
+}
+
+#admin-donations-list > div > div:first-child,
+#admin-donations-list > .admin-row > div:first-child,
+#admin-needs-list > div > div:first-child,
+#admin-needs-list > .admin-row > div:first-child,
+#admin-links-history > div > div:first-child,
+#admin-links-history > .admin-row > div:first-child,
+#admin-links-list > div > div:first-child,
+#admin-links-list > .admin-row > div:first-child {
+  flex: 0 0 auto !important;
+  min-height: unset !important;
+}
+
+#admin-donations-list .admin-controls,
+#admin-needs-list .admin-controls,
+#admin-links-history .admin-controls,
+#admin-links-list .admin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid #EDF2EF;
+}
+
+#admin-donations-list .admin-controls select,
+#admin-donations-list .admin-controls .btn,
+#admin-needs-list .admin-controls select,
+#admin-needs-list .admin-controls .btn {
+  min-height: 36px;
+  font-size: 12px;
+}
