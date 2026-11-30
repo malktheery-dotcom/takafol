@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261206" />
+  <link rel="stylesheet" href="./style.css?v=20261207" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -343,7 +343,12 @@
                   <option value="تسليم عبر متطوع تكافل">تسليم عبر متطوع تكافل</option>
                   <option value="استلام من نقطة تجميع قريبة">استلام من نقطة تجميع قريبة</option>
                   <option value="توصيل مباشر من المتبرع">توصيل مباشر من المتبرع</option>
+                  <option value="طريقة تسليم أخرى">طريقة تسليم أخرى</option>
                 </select>
+                <div class="custom-delivery-wrap" id="donation-custom-delivery-wrap">
+                  <label for="donation-custom-delivery-input" class="custom-delivery-label">أو اكتب طريقة تسليم أخرى (اختياري)</label>
+                  <input type="text" id="donation-custom-delivery-input" maxlength="100" />
+                </div>
               </div>
               <div class="form-group">
                 <label for="donation-expiry">تاريخ انتهاء العرض <span class="req">*</span></label>
@@ -864,7 +869,7 @@
           </div>
         </div>
 
-        <div class="admin-tabs-bar" role="tablist" aria-label="أقسام لوحة الإدارة">
+        <div class="admin-tabs-bar admin-section-tabs" role="tablist" aria-label="أقسام لوحة الإدارة">
           <button type="button" class="chip active" data-admin-tab="all">الكل</button>
           <button type="button" class="chip" data-admin-tab="members">إدارة الأعضاء والصلاحيات</button>
           <button type="button" class="chip" data-admin-tab="linking">ربط المتبرعين بأصحاب الاحتياج</button>
@@ -1356,7 +1361,7 @@
         </div>
         <div class="form-group">
           <label for="contact-message-input">محتوى الرسالة <span class="req">*</span></label>
-          <textarea id="contact-message-input" rows="5" maxlength="2000" required></textarea>
+          <textarea id="contact-message-input" rows="3" maxlength="2000" required></textarea>
         </div>
         <div class="contact-modal-actions">
           <button type="button" class="btn-contact-app" id="contact-send-app-btn">
@@ -1427,6 +1432,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261206"></script>
+  <script src="./script.js?v=20261207"></script>
 </body>
 </html>

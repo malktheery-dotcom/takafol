@@ -3874,7 +3874,23 @@
             }
           });
         }
-        document.getElementById('donation-delivery').value = item.deliveryMethod;
+        const presetDeliveries = [
+          'تسليم عبر متطوع تكافل',
+          'استلام من نقطة تجميع قريبة',
+          'توصيل مباشر من المتبرع'
+        ];
+        const deliverySel = document.getElementById('donation-delivery');
+        const customDeliveryEl = document.getElementById('donation-custom-delivery-input');
+        const customDeliveryWrap = document.getElementById('donation-custom-delivery-wrap');
+        if (presetDeliveries.includes(item.deliveryMethod)) {
+          if (deliverySel) deliverySel.value = item.deliveryMethod;
+          if (customDeliveryEl) customDeliveryEl.value = '';
+          if (customDeliveryWrap) customDeliveryWrap.classList.remove('is-highlighted');
+        } else {
+          if (deliverySel) deliverySel.value = 'طريقة تسليم أخرى';
+          if (customDeliveryEl) customDeliveryEl.value = item.deliveryMethod || '';
+          if (customDeliveryWrap) customDeliveryWrap.classList.add('is-highlighted');
+        }
         document.getElementById('donation-expiry').value = item.expiryDate;
         document.getElementById('donation-submit-btn').textContent = 'حفظ التعديلات';
       }
@@ -3952,7 +3968,15 @@
     const governorate = document.getElementById('donation-gov').value;
     const district = document.getElementById('donation-district').value;
     const locationDetails = document.getElementById('donation-location-details').value.trim();
-    const deliveryMethod = document.getElementById('donation-delivery').value;
+    const selectDelivery = document.getElementById('donation-delivery').value;
+    const customDeliveryInput = document.getElementById('donation-custom-delivery-input');
+    const customDelivery = customDeliveryInput ? customDeliveryInput.value.trim() : '';
+    if (selectDelivery === 'طريقة تسليم أخرى' && !customDelivery) {
+      showToast('يرجى كتابة طريقة التسليم المخصصة أو اختيار إحدى الطرق الجاهزة.', 'error');
+      customDeliveryInput?.focus();
+      return;
+    }
+    const deliveryMethod = customDelivery || selectDelivery;
     const expiryDate = document.getElementById('donation-expiry').value;
 
     if (!title || !type || !description || !governorate || !district || !locationDetails || !expiryDate || quantity < 1) {
@@ -5025,6 +5049,19 @@
     bindImageCompressionInput('donation-image', 'donation-image-status', 'donation-image');
     bindImageCompressionInput('need-image', 'need-image-status', 'need-image');
 
+    const donationDeliverySel = document.getElementById('donation-delivery');
+    const customDeliveryWrap = document.getElementById('donation-custom-delivery-wrap');
+    const customDeliveryInput = document.getElementById('donation-custom-delivery-input');
+    if (donationDeliverySel) {
+      donationDeliverySel.addEventListener('change', () => {
+        const isOther = donationDeliverySel.value === 'طريقة تسليم أخرى';
+        if (customDeliveryWrap) customDeliveryWrap.classList.toggle('is-highlighted', isOther);
+        if (isOther && customDeliveryInput) {
+          customDeliveryInput.focus();
+        }
+      });
+    }
+
     document.getElementById('auth-login-form').addEventListener('submit', handleLoginSubmit);
     document.getElementById('auth-signup-form').addEventListener('submit', handleSignupSubmit);
     document.getElementById('auth-reset-form').addEventListener('submit', handleResetPasswordSubmit);
@@ -5865,14 +5902,47 @@
     const resetAndClose = () => {
       subjectInput.value = '';
       messageInput.value = '';
+      const card = modal.querySelector('.contact-modal-card');
+      if (card) card.style.maxHeight = '';
       modal.hidden = true;
     };
+
+    const syncModalViewportHeight = () => {
+      if (modal.hidden) return;
+      const card = modal.querySelector('.contact-modal-card');
+      if (!card) return;
+      if (window.visualViewport) {
+        card.style.maxHeight = `${Math.max(260, Math.round(window.visualViewport.height - 20))}px`;
+      }
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        syncModalViewportHeight();
+        const activeEl = document.activeElement;
+        if (!modal.hidden && (activeEl === subjectInput || activeEl === messageInput)) {
+          setTimeout(() => {
+            activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }, 50);
+        }
+      });
+    }
+
+    [subjectInput, messageInput].forEach((el) => {
+      el.addEventListener('focus', () => {
+        syncModalViewportHeight();
+        setTimeout(() => {
+          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }, 120);
+      });
+    });
 
     if (openBtn) {
       openBtn.addEventListener('click', () => {
         subjectInput.value = '';
         messageInput.value = '';
         modal.hidden = false;
+        syncModalViewportHeight();
         setTimeout(() => subjectInput.focus(), 60);
       });
     }
