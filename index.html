@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261207" />
+  <link rel="stylesheet" href="./style.css?v=20261209" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -683,7 +683,7 @@
                 <p>اختر وسيلة الاستعادة المناسبة لحسابك (البريد الإلكتروني أو رقم الجوال).</p>
               </div>
               <div class="auth-method-switch" role="group" aria-label="طريقة استعادة كلمة المرور">
-                <button type="button" class="auth-method-btn active" data-auth-method-form="reset" data-method="phone">رقم الجوال (OTP)</button>
+                <button type="button" class="auth-method-btn active" data-auth-method-form="reset" data-method="phone">رقم الجوال</button>
                 <button type="button" class="auth-method-btn" data-auth-method-form="reset" data-method="email">البريد الإلكتروني</button>
               </div>
               <div class="form-group" id="reset-email-group" hidden>
@@ -693,17 +693,20 @@
               <div class="form-group" id="reset-phone-group">
                 <label for="reset-phone">رقم الجوال <span class="req">*</span></label>
                 <input type="tel" id="reset-phone" required autocomplete="tel" placeholder="77xxxxxxx أو +96777xxxxxxx" dir="ltr" />
-                <small class="hint">يتطلب إرسال رمز التحقق تفعيل مزود رسائل SMS في إعدادات Supabase Auth.</small>
+                <small class="hint">أدخل رقم جوالك المسجل لإرسال طلب استعادة كلمة المرور إلى إدارة تكافل، أو تواصل مباشرة عبر واتساب.</small>
               </div>
-              <div id="reset-otp-box" class="otp-verify-box" hidden>
-                <label for="reset-otp-code">رمز التحقق (OTP) <span class="req">*</span></label>
-                <div class="otp-row">
-                  <input type="text" id="reset-otp-code" inputmode="numeric" maxlength="8" placeholder="أدخل الرمز" dir="ltr" />
-                  <button type="button" class="btn btn-primary btn-sm" id="reset-verify-otp-btn">تحقق وتعيين كلمة مرور</button>
-                </div>
+              <div id="reset-success-box" class="reset-success-box" hidden>
+                <strong>✓ تم إرسال طلب الاستعادة للإدارة</strong>
+                <p id="reset-success-text"></p>
               </div>
-              <div class="form-actions">
-                <button type="submit" class="btn btn-secondary btn-block" id="reset-submit-btn">إرسال رمز التحقق (OTP)</button>
+              <div class="form-actions reset-phone-actions">
+                <button type="submit" class="btn btn-primary btn-block" id="reset-submit-btn">إرسال طلب استعادة للإدارة</button>
+                <button type="button" class="btn btn-wa-support btn-block" id="reset-whatsapp-btn">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2Zm5.78 14.07c-.24.68-1.41 1.3-1.95 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.38.79-.38.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.07.12.07.7-.17 1.38Z"/>
+                  </svg>
+                  <span>مراسلة الإدارة عبر واتساب</span>
+                </button>
               </div>
             </form>
           </div>
@@ -1432,6 +1435,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261207"></script>
+  <script src="./script.js?v=20261209"></script>
 </body>
 </html>

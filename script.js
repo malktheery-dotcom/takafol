@@ -5072,9 +5072,9 @@
     if (signupVerifyOtpBtn) {
       signupVerifyOtpBtn.addEventListener('click', handleVerifySignupOtp);
     }
-    const resetVerifyOtpBtn = document.getElementById('reset-verify-otp-btn');
-    if (resetVerifyOtpBtn) {
-      resetVerifyOtpBtn.addEventListener('click', handleVerifyResetOtp);
+    const resetWaBtn = document.getElementById('reset-whatsapp-btn');
+    if (resetWaBtn) {
+      resetWaBtn.addEventListener('click', handleResetWhatsAppSupport);
     }
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     const headerLogoutBtn = document.getElementById('header-logout-btn');
@@ -5202,15 +5202,19 @@
       const phoneGroup = document.getElementById('reset-phone-group');
       const emailInput = document.getElementById('reset-email');
       const phoneInput = document.getElementById('reset-phone');
-      const otpBox = document.getElementById('reset-otp-box');
+      const successBox = document.getElementById('reset-success-box');
+      const waBtn = document.getElementById('reset-whatsapp-btn');
       const submitBtn = document.getElementById('reset-submit-btn');
       if (emailGroup) emailGroup.hidden = method !== 'email';
       if (phoneGroup) phoneGroup.hidden = method !== 'phone';
       if (emailInput) emailInput.required = method === 'email';
       if (phoneInput) phoneInput.required = method === 'phone';
-      if (otpBox) otpBox.hidden = true;
+      if (successBox) successBox.hidden = true;
+      if (waBtn) waBtn.hidden = method !== 'phone';
       if (submitBtn) {
-        submitBtn.textContent = method === 'phone' ? 'إرسال رمز التحقق (OTP)' : 'إرسال رابط الاستعادة';
+        submitBtn.textContent = method === 'phone' ? 'إرسال طلب استعادة للإدارة' : 'إرسال رابط الاستعادة';
+        submitBtn.classList.toggle('btn-primary', method === 'phone');
+        submitBtn.classList.toggle('btn-secondary', method !== 'phone');
       }
     }
   }
@@ -5590,22 +5594,30 @@
         showToast(phoneCheck.error, 'error');
         return;
       }
-      btn.disabled = true;
-      const { error } = await window.supabaseClient.auth.signInWithOtp({
-        phone: phoneCheck.formatted,
-        options: { shouldCreateUser: false }
+
+      await withButtonLoading(btn, async () => {
+        try {
+          const { error } = await window.supabaseClient.rpc('submit_phone_recovery_request', {
+            p_phone: phoneCheck.formatted
+          });
+          if (error) {
+            showToast(`تعذر إرسال طلب الاستعادة: ${formatCloudError(error)}`, 'error');
+            return;
+          }
+
+          authMethodState.pendingResetPhone = phoneCheck.formatted;
+          const successBox = document.getElementById('reset-success-box');
+          const successText = document.getElementById('reset-success-text');
+          if (successText) {
+            successText.textContent = `تم إرسال طلب استعادة كلمة المرور للرقم (${phoneCheck.formatted}) إلى إدارة تكافل. يمكنك متابعة الطلب مباشرة عبر زر الواتساب أدناه.`;
+          }
+          if (successBox) successBox.hidden = false;
+          showToast('تم إرسال طلب الاستعادة إلى إدارة تكافل بنجاح!', 'success');
+        } catch (err) {
+          console.error('submit_phone_recovery_request error:', err);
+          notifyCloudError(formatCloudError(err));
+        }
       });
-      btn.disabled = false;
-
-      if (error) {
-        showToast(`تعذر إرسال رمز الاستعادة: ${formatCloudError(error)}`, 'error');
-        return;
-      }
-
-      authMethodState.pendingResetPhone = phoneCheck.formatted;
-      const otpBox = document.getElementById('reset-otp-box');
-      if (otpBox) otpBox.hidden = false;
-      showToast('تم إرسال رمز التحقق إلى جوالك. أدخل الرمز لتعيين كلمة مرور جديدة.', 'success');
       return;
     }
 
@@ -5630,37 +5642,15 @@
     showToast('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.', 'success');
   }
 
-  async function handleVerifyResetOtp() {
-    if (!window.supabaseClient) return;
-    const phone = authMethodState.pendingResetPhone;
-    const token = document.getElementById('reset-otp-code')?.value.trim();
-    if (!phone || !token) {
-      showToast('يرجى إدخال رمز التحقق المرسل إلى جوالك.', 'error');
-      return;
-    }
-
-    const btn = document.getElementById('reset-verify-otp-btn');
-    if (btn) btn.disabled = true;
-    const { data, error } = await window.supabaseClient.auth.verifyOtp({
-      phone,
-      token,
-      type: 'sms'
-    });
-    if (btn) btn.disabled = false;
-
-    if (error) {
-      showToast(formatCloudError(error, 'رمز التحقق غير صحيح.'), 'error');
-      return;
-    }
-
-    authMethodState.pendingResetPhone = '';
-    authState.user = data?.user || authState.user;
-    authState.recoveryMode = true;
-    document.getElementById('auth-reset-form')?.reset();
-    const otpBox = document.getElementById('reset-otp-box');
-    if (otpBox) otpBox.hidden = true;
-    showToast('تم التحقق بنجاح! أدخل كلمة المرور الجديدة.', 'success');
-    renderAccount();
+  function handleResetWhatsAppSupport() {
+    const rawInput = document.getElementById('reset-phone')?.value || authMethodState.pendingResetPhone || '';
+    const phoneCheck = rawInput.trim() ? normalizePhoneNumber(rawInput) : { valid: false, formatted: '' };
+    const phoneDisplay = phoneCheck.valid ? phoneCheck.formatted : rawInput.trim();
+    const waText = phoneDisplay
+      ? `*طلب استعادة كلمة المرور - منصة تكافل*\nمرحبًا إدارة تكافل، أرغب في استعادة كلمة المرور لحسابي المسجل برقم الجوال: ${phoneDisplay}`
+      : `*طلب استعادة كلمة المرور - منصة تكافل*\nمرحبًا إدارة تكافل، أرغب في المساعدة لاستعادة كلمة المرور لحسابي المسجل برقم الجوال.`;
+    const waUrl = `https://wa.me/967771817787?text=${encodeURIComponent(waText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   }
 
   async function handleUpdatePasswordSubmit(e) {
