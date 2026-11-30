@@ -5737,8 +5737,112 @@
     }
   }
 
+  // نظام "تواصل معنا" للزوار والأعضاء (واتساب + إرسال مباشر للإدارة)
+  function initContactModal() {
+    const openBtn = document.getElementById('open-contact-modal-btn');
+    const modal = document.getElementById('contact-us-modal');
+    const closeBtn = document.getElementById('close-contact-modal');
+    const subjectInput = document.getElementById('contact-subject-input');
+    const messageInput = document.getElementById('contact-message-input');
+    const sendAppBtn = document.getElementById('contact-send-app-btn');
+    const sendWaBtn = document.getElementById('contact-send-whatsapp-btn');
+
+    if (!modal || !subjectInput || !messageInput) return;
+
+    const resetAndClose = () => {
+      subjectInput.value = '';
+      messageInput.value = '';
+      modal.hidden = true;
+    };
+
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        subjectInput.value = '';
+        messageInput.value = '';
+        modal.hidden = false;
+        setTimeout(() => subjectInput.focus(), 60);
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', resetAndClose);
+    }
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        resetAndClose();
+      }
+    });
+
+    const getValidatedContactFields = () => {
+      const subject = subjectInput.value.trim();
+      const message = messageInput.value.trim();
+      if (!subject) {
+        showToast('يرجى إدخال عنوان الرسالة.', 'error');
+        subjectInput.focus();
+        return null;
+      }
+      if (!message) {
+        showToast('يرجى إدخال محتوى الرسالة.', 'error');
+        messageInput.focus();
+        return null;
+      }
+      return { subject, message };
+    };
+
+    if (sendWaBtn) {
+      sendWaBtn.addEventListener('click', () => {
+        const fields = getValidatedContactFields();
+        if (!fields) return;
+
+        let formatted = `*رسالة من منصة تكافل*\n*العنوان:* ${fields.subject}\n\n${fields.message}`;
+        if (authState.user && authState.profile) {
+          const senderName = authState.profile.full_name?.trim();
+          const senderPhone = authState.profile.phone?.trim();
+          if (senderName || senderPhone) {
+            formatted += `\n\n— *المرسل:* ${senderName || 'عضو مسجل'}${senderPhone ? ` (${senderPhone})` : ''}`;
+          }
+        }
+
+        const waUrl = `https://wa.me/967771817787?text=${encodeURIComponent(formatted)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        resetAndClose();
+        showToast('تم فتح واتساب لإرسال رسالتك إلى إدارة تكافل.', 'success');
+      });
+    }
+
+    if (sendAppBtn) {
+      sendAppBtn.addEventListener('click', () =>
+        withButtonLoading(sendAppBtn, async () => {
+          const fields = getValidatedContactFields();
+          if (!fields) return;
+          if (!window.supabaseClient) {
+            showToast('تعذر الاتصال بالخادم حاليًا. يمكنك استخدام الإرسال عبر واتساب.', 'error');
+            return;
+          }
+          try {
+            const { error } = await window.supabaseClient.rpc('submit_public_contact_message', {
+              p_subject: fields.subject,
+              p_message: fields.message
+            });
+            if (error) {
+              showToast(`تعذر إرسال الرسالة: ${formatCloudError(error)}`, 'error');
+              return;
+            }
+            resetAndClose();
+            showToast('تم إرسال رسالتك إلى إدارة تكافل بنجاح، شكرًا لتواصلك معنا!', 'success');
+          } catch (err) {
+            console.error('submit_public_contact_message error:', err);
+            notifyCloudError(formatCloudError(err));
+          }
+        })
+      );
+    }
+  }
+
   // التهيئة الأولية
   initNativeStatusBar();
+  initContactModal();
   initNetworkStatusMonitoring();
   bindEvents();
   renderAll();

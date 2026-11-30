@@ -2910,3 +2910,208 @@ textarea {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   صف أزرار التذييل ونافذة "تواصل معنا" (المرحلة الثامنة عشرة)
+   ========================================================================== */
+.footer-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.footer-cta-row .btn {
+  background: #1B6B50;
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 14px;
+  min-height: 46px;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(27, 107, 80, 0.18);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.footer-cta-row .btn:hover {
+  background: #14533E;
+  box-shadow: 0 6px 16px rgba(27, 107, 80, 0.25);
+}
+
+.footer-cta-row .btn:active {
+  transform: scale(0.98);
+}
+
+.contact-modal-backdrop {
+  background: rgba(13, 27, 22, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.contact-modal-card {
+  max-width: 440px;
+  width: 92%;
+  border-radius: 22px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  padding: 0;
+  animation: contactModalIn 0.22s ease-out;
+}
+
+@keyframes contactModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.contact-modal-header {
+  background: linear-gradient(135deg, #1B6B50 0%, #14533E 100%);
+  color: #FFFFFF;
+  padding: 20px 20px 18px;
+  position: relative;
+}
+
+.contact-modal-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  padding-inline-end: 36px;
+}
+
+.contact-modal-header p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.45;
+}
+
+.contact-modal-close {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.contact-modal-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.contact-modal-body {
+  padding: 18px 20px 20px;
+}
+
+.contact-modal-body .form-group {
+  margin-bottom: 14px;
+}
+
+.contact-modal-body label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.contact-modal-body input[type="text"],
+.contact-modal-body textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #D7E4DE;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  background: #FFFFFF;
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.contact-modal-body input[type="text"]:focus,
+.contact-modal-body textarea:focus {
+  outline: none;
+  border-color: #1B6B50;
+  box-shadow: 0 0 0 3px rgba(27, 107, 80, 0.12);
+}
+
+.contact-modal-body textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.contact-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn-contact-app {
+  background: #1B6B50;
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-contact-app:hover {
+  background: #14533E;
+}
+
+.btn-contact-wa {
+  background: #1EBE5D;
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-contact-wa:hover {
+  background: #128C7E;
+}
