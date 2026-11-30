@@ -3420,3 +3420,13 @@ textarea {
   border-radius: 10px;
   padding: 8px 12px;
 }
+
+.profile-password-card {
+  margin-top: 18px;
+}
+
+@media (max-width: 768px) {
+  .profile-password-card .form-row {
+    grid-template-columns: 1fr;
+  }
+}

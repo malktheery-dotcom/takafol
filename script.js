@@ -5089,6 +5089,10 @@
     document.getElementById('auth-reset-form').addEventListener('submit', handleResetPasswordSubmit);
     document.getElementById('auth-new-password-form').addEventListener('submit', handleUpdatePasswordSubmit);
     document.getElementById('profile-form').addEventListener('submit', handleProfileSubmit);
+    const profilePasswordForm = document.getElementById('profile-password-form');
+    if (profilePasswordForm) {
+      profilePasswordForm.addEventListener('submit', handleProfilePasswordChange);
+    }
 
     const signupVerifyOtpBtn = document.getElementById('signup-verify-otp-btn');
     if (signupVerifyOtpBtn) {
@@ -5673,6 +5677,87 @@
       : `*طلب استعادة كلمة المرور - منصة تكافل*\nمرحبًا إدارة تكافل، أرغب في المساعدة لاستعادة كلمة المرور لحسابي المسجل برقم الجوال.`;
     const waUrl = `https://wa.me/967771817787?text=${encodeURIComponent(waText)}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleProfilePasswordChange(e) {
+    e.preventDefault();
+    if (!requireAuth('يرجى تسجيل الدخول أولًا لتغيير كلمة المرور.')) return;
+    if (!ensureCloudClient()) return;
+
+    const currentEl = document.getElementById('profile-current-password');
+    const newEl = document.getElementById('profile-new-password');
+    const confirmEl = document.getElementById('profile-confirm-password');
+    const btn = document.getElementById('profile-change-password-btn');
+
+    const currentPassword = currentEl ? currentEl.value : '';
+    const newPassword = newEl ? newEl.value : '';
+    const confirmPassword = confirmEl ? confirmEl.value : '';
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      showToast('يرجى تعبئة جميع حقول كلمة المرور.', 'error');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      showToast('كلمة المرور الجديدة يجب أن تتكون من 6 أحرف على الأقل.', 'error');
+      newEl?.focus();
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      showToast('كلمتا المرور الجديدتان غير متطابقتين.', 'error');
+      confirmEl?.focus();
+      return;
+    }
+
+    if (newPassword === currentPassword) {
+      showToast('يرجى إدخال كلمة مرور جديدة مختلفة عن الحالية.', 'error');
+      newEl?.focus();
+      return;
+    }
+
+    await withButtonLoading(btn, async () => {
+      try {
+        const { data: userData, error: userErr } = await window.supabaseClient.auth.getUser();
+        const authEmail = userData?.user?.email || authState.user?.email || '';
+        if (userErr || !authEmail) {
+          showToast('تعذر التحقق من جلسة الحساب الحالية. يرجى إعادة تسجيل الدخول.', 'error');
+          return;
+        }
+
+        const { error: verifyErr } = await window.supabaseClient.auth.signInWithPassword({
+          email: authEmail,
+          password: currentPassword
+        });
+        if (verifyErr) {
+          showToast('كلمة المرور الحالية غير صحيحة.', 'error');
+          currentEl?.focus();
+          return;
+        }
+
+        const { error: updateErr } = await window.supabaseClient.auth.updateUser({
+          password: newPassword
+        });
+        if (updateErr) {
+          showToast(`تعذر تحديث كلمة المرور: ${formatCloudError(updateErr)}`, 'error');
+          return;
+        }
+
+        e.target.reset();
+        [currentEl, newEl, confirmEl].forEach((input) => {
+          if (!input) return;
+          if (input.type === 'text') {
+            const toggleBtn = document.querySelector(`.password-toggle-btn[data-toggle-password="${input.id}"]`);
+            if (toggleBtn) toggleBtn.click();
+            else input.type = 'password';
+          }
+        });
+        showToast('تم تحديث كلمة المرور بنجاح.', 'success');
+      } catch (err) {
+        console.error('handleProfilePasswordChange error:', err);
+        notifyCloudError(formatCloudError(err));
+      }
+    });
   }
 
   async function handleUpdatePasswordSubmit(e) {

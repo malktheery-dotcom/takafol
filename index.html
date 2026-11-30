@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261210" />
+  <link rel="stylesheet" href="./style.css?v=20261211" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -806,6 +806,39 @@
             </form>
           </div>
 
+          <div class="form-card profile-password-card">
+            <h2>تغيير كلمة المرور</h2>
+            <p class="section-sub" style="margin-bottom:14px;">يمكنك تحديث كلمة المرور الخاصة بحسابك في أي وقت لضمان أمان حسابك.</p>
+            <form id="profile-password-form" novalidate>
+              <div class="form-group">
+                <label for="profile-current-password">كلمة المرور الحالية <span class="req">*</span></label>
+                <div class="password-input-wrap">
+                  <input type="password" id="profile-current-password" required autocomplete="current-password" dir="ltr" />
+                  <button type="button" class="password-toggle-btn" data-toggle-password="profile-current-password" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="profile-new-password">كلمة المرور الجديدة <span class="req">*</span></label>
+                  <div class="password-input-wrap">
+                    <input type="password" id="profile-new-password" required minlength="6" autocomplete="new-password" dir="ltr" />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="profile-new-password" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="profile-confirm-password">تأكيد كلمة المرور الجديدة <span class="req">*</span></label>
+                  <div class="password-input-wrap">
+                    <input type="password" id="profile-confirm-password" required minlength="6" autocomplete="new-password" dir="ltr" />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="profile-confirm-password" aria-label="إظهار كلمة المرور" aria-pressed="false"></button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="profile-change-password-btn">تحديث كلمة المرور</button>
+              </div>
+            </form>
+          </div>
+
           <div class="section-block">
             <h2 class="sub-heading" id="account-donations-heading">تبرعاتي التجريبية</h2>
             <div id="user-donations-grid" class="cards-grid"></div>
@@ -1478,6 +1511,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261210"></script>
+  <script src="./script.js?v=20261211"></script>
 </body>
 </html>
