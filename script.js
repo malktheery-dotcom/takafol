@@ -2384,6 +2384,11 @@
                           ? `
                             <div class="notif-reply-toggle-row">
                               <button type="button" class="btn btn-secondary btn-sm" data-toggle-contact-reply="${escapeHtml(n.id)}">رد على الرسالة</button>
+                              ${
+                                isAdmin() && meta.sender_id
+                                  ? `<button type="button" class="btn btn-primary btn-sm" data-admin-open-reset-pw="${escapeHtml(meta.sender_id)}" data-member-name="${escapeHtml(senderName)}" data-member-phone="${escapeHtml(senderPhone)}" data-report-id="${escapeHtml(reportId)}">تعيين كلمة مرور جديدة</button>`
+                                  : ''
+                              }
                             </div>
                             <div id="contact-reply-box-${escapeHtml(n.id)}" class="notif-reply-box" hidden>
                               <textarea id="contact-reply-input-${escapeHtml(n.id)}" rows="3" maxlength="2000" aria-label="نص الرد"></textarea>
@@ -2589,6 +2594,11 @@
                 </div>
                 <div class="admin-controls">
                   <button type="button" class="btn btn-secondary btn-sm" data-admin-edit-member="${escapeHtml(u.id)}">معاينة وتعديل / الصلاحيات</button>
+                  ${
+                    u.role !== 'admin'
+                      ? `<button type="button" class="btn btn-ghost btn-sm" data-admin-open-reset-pw="${escapeHtml(u.id)}" data-member-name="${escapeHtml(u.full_name || 'عضو')}" data-member-phone="${escapeHtml(u.phone || '')}" data-report-id="">تعيين كلمة مرور</button>`
+                      : ''
+                  }
                   <select aria-label="تغيير دور المستخدم" data-admin-user-role="${escapeHtml(u.id)}">
                     ${Object.entries(ROLE_LABELS)
                       .map(([val, label]) => `<option value="${escapeHtml(val)}" ${u.role === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
@@ -2768,6 +2778,7 @@
     member_permissions_updated: { label: 'تحديث صلاحيات عضو', icon: '🔐', badgeClass: 'audit-badge-edit', category: 'members' },
     profile_role_changed: { label: 'تغيير دور عضو', icon: '👤', badgeClass: 'audit-badge-edit', category: 'members' },
     admin_member_deleted: { label: 'حذف حساب عضو', icon: '🚫', badgeClass: 'audit-badge-delete', category: 'members' },
+    admin_password_reset: { label: 'تعيين كلمة مرور لعضو', icon: '🔑', badgeClass: 'audit-badge-edit', category: 'members' },
     audit_logs_cleaned: { label: 'تنظيف سجل التدقيق', icon: '🧹', badgeClass: 'audit-badge-delete', category: 'reports' }
   };
 
@@ -4592,6 +4603,17 @@
         return;
       }
 
+      const openResetPwBtn = e.target.closest('[data-admin-open-reset-pw]');
+      if (openResetPwBtn) {
+        openAdminResetPasswordModal(
+          openResetPwBtn.dataset.adminOpenResetPw,
+          openResetPwBtn.dataset.memberName || 'عضو',
+          openResetPwBtn.dataset.memberPhone || '',
+          openResetPwBtn.dataset.reportId || ''
+        );
+        return;
+      }
+
       const waReplyBtn = e.target.closest('[data-wa-contact-reply]');
       if (waReplyBtn) {
         const rawPhone = (waReplyBtn.dataset.waContactReply || '').replace(/[^\d]/g, '');
@@ -6013,9 +6035,162 @@
     }
   }
 
+  function generateReadablePassword() {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const lower = 'abcdefghjkmnpqrstuvwxyz';
+    const digits = '23456789';
+    const pick = (str) => str[Math.floor(Math.random() * str.length)];
+    return `${pick(letters)}${pick(lower)}${pick(lower)}@${pick(digits)}${pick(digits)}${pick(digits)}${pick(digits)}`;
+  }
+
+  function openAdminResetPasswordModal(userId, fullName, phone, reportId = '') {
+    if (!isAdmin()) {
+      showToast('هذه الميزة متاحة لمدير النظام فقط.', 'error');
+      return;
+    }
+    const modal = document.getElementById('admin-reset-password-modal');
+    if (!modal) return;
+
+    document.getElementById('admin-pw-target-id').value = userId || '';
+    document.getElementById('admin-pw-report-id').value = reportId || '';
+    document.getElementById('admin-pw-member-phone').value = phone || '';
+    document.getElementById('admin-pw-member-name').value = fullName || 'عضو';
+
+    const summaryEl = document.getElementById('admin-pw-member-summary');
+    if (summaryEl) {
+      summaryEl.textContent = phone
+        ? `العضو: ${fullName || 'عضو'} — الجوال: ${phone}`
+        : `العضو: ${fullName || 'عضو'}`;
+    }
+
+    const inputEl = document.getElementById('admin-new-password-input');
+    if (inputEl) inputEl.value = '';
+
+    const successBox = document.getElementById('admin-reset-password-success');
+    if (successBox) successBox.hidden = true;
+
+    const form = document.getElementById('admin-reset-password-form');
+    if (form) form.hidden = false;
+
+    modal.hidden = false;
+    setTimeout(() => inputEl?.focus(), 60);
+  }
+
+  function initAdminResetPasswordModal() {
+    const modal = document.getElementById('admin-reset-password-modal');
+    const closeBtn = document.getElementById('close-admin-reset-pw-modal');
+    const form = document.getElementById('admin-reset-password-form');
+    const genBtn = document.getElementById('admin-generate-pw-btn');
+    const copyBtn = document.getElementById('admin-copy-pw-btn');
+    const waBtn = document.getElementById('admin-send-password-wa-btn');
+
+    if (!modal || !form) return;
+
+    const closeModal = () => {
+      modal.hidden = true;
+    };
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    if (genBtn) {
+      genBtn.addEventListener('click', () => {
+        const inputEl = document.getElementById('admin-new-password-input');
+        if (inputEl) {
+          inputEl.value = generateReadablePassword();
+          inputEl.focus();
+        }
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAdmin() || !ensureCloudClient()) return;
+
+      const targetUserId = document.getElementById('admin-pw-target-id').value;
+      const reportId = document.getElementById('admin-pw-report-id').value || null;
+      const newPassword = (document.getElementById('admin-new-password-input')?.value || '').trim();
+
+      if (newPassword.length < 6 || newPassword.length > 72) {
+        showToast('كلمة المرور يجب أن تتراوح بين 6 و 72 حرفًا.', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('admin-reset-password-submit');
+      await withButtonLoading(submitBtn, async () => {
+        try {
+          const { error } = await window.supabaseClient.rpc('admin_reset_member_password', {
+            p_target_user_id: targetUserId,
+            p_new_password: newPassword,
+            p_report_id: reportId
+          });
+          if (error) {
+            showToast(`تعذر تعيين كلمة المرور: ${formatCloudError(error)}`, 'error');
+            return;
+          }
+
+          const confirmedEl = document.getElementById('admin-pw-confirmed-value');
+          if (confirmedEl) confirmedEl.textContent = newPassword;
+
+          form.hidden = true;
+          const successBox = document.getElementById('admin-reset-password-success');
+          if (successBox) successBox.hidden = false;
+
+          showToast('تم اعتماد كلمة المرور الجديدة بنجاح!', 'success');
+          await Promise.all([loadCommunicationsCloudData(), loadAdminCloudData()]);
+          renderCommunications();
+          renderAdmin();
+          updateAuthHeaderAndGuards();
+        } catch (err) {
+          console.error('admin_reset_member_password error:', err);
+          notifyCloudError(formatCloudError(err));
+        }
+      });
+    });
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const pw = document.getElementById('admin-pw-confirmed-value')?.textContent || '';
+        if (!pw) return;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(pw);
+          }
+          showToast('تم نسخ كلمة المرور الجديدة.', 'success');
+        } catch {
+          showToast('تعذر النسخ التلقائي، يرجى النسخ يدويًا.', 'error');
+        }
+      });
+    }
+
+    if (waBtn) {
+      waBtn.addEventListener('click', () => {
+        const memberName = document.getElementById('admin-pw-member-name').value || 'أخي/أختي';
+        const phone = document.getElementById('admin-pw-member-phone').value || '';
+        const pw = document.getElementById('admin-pw-confirmed-value')?.textContent || '';
+        const digits = phone.replace(/[^\d]/g, '');
+
+        const msg =
+          `مرحبًا ${memberName}،\n` +
+          `تم إعادة تعيين كلمة المرور لحسابك في *منصة تكافل* بنجاح.\n\n` +
+          (phone ? `📱 *رقم الجوال:* ${phone}\n` : '') +
+          `🔑 *كلمة المرور الجديدة:* ${pw}\n\n` +
+          `يمكنك تسجيل الدخول الآن وتغييرها من ملفك الشخصي إذا رغبت.`;
+
+        const waUrl = digits
+          ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      });
+    }
+  }
+
   // التهيئة الأولية
   initNativeStatusBar();
   initContactModal();
+  initAdminResetPasswordModal();
   initNetworkStatusMonitoring();
   bindEvents();
   renderAll();
