@@ -2777,3 +2777,136 @@ textarea {
   min-height: 36px;
   font-size: 12px;
 }
+
+/* ==========================================================================
+   تحسينات واجهة الرئيسية على الجوال فقط (Mobile-First Home Polish)
+   ========================================================================== */
+.card-status-row {
+  margin-bottom: 8px;
+}
+
+.card-status-row .badge {
+  display: inline-flex;
+  width: 100%;
+  justify-content: center;
+  padding: 5px 10px;
+}
+
+.btn-report-subtle {
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+  min-height: 30px !important;
+  height: auto !important;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #view-home .filter-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #view-home .filter-selects .searchable-select-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #view-home .filter-selects select,
+  #view-home .filter-selects input,
+  #view-home .filter-selects .btn {
+    height: 42px;
+    min-height: 42px;
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #view-home #reset-filters-btn {
+    grid-column: 1 / -1;
+  }
+
+  #view-home .category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  #view-home .category-chips .chip {
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  #view-home .card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+
+  #view-home .card-actions .btn:not(.btn-report-subtle) {
+    height: 38px;
+    min-height: 38px;
+    width: 100%;
+    justify-content: center;
+    font-size: 12.5px;
+    padding: 0 8px;
+  }
+
+  #view-home .card-actions .btn-report-subtle {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+  }
+
+  #view-home .partial-contribute-row {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+
+  #view-home .partial-contribute-row .partial-qty-input {
+    height: 42px;
+    min-height: 42px;
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  #view-home .partial-contribute-row .btn {
+    height: 42px;
+    min-height: 42px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  #view-home .card-meta-need {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  #view-home .volunteer-banner {
+    border-radius: 18px;
+    border: 1px solid #d7e4de;
+    border-top: 3px solid var(--primary);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #view-home .volunteer-banner-actions,
+  #view-home .volunteer-banner-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

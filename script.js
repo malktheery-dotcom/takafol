@@ -1194,7 +1194,7 @@
     if (!selectEl) return;
     const current = selectEl.value;
     selectEl.innerHTML = includeAll
-      ? '<option value="all">كل المحافظات (22 محافظة)</option>'
+      ? '<option value="all">كل المحافظات</option>'
       : '<option value="">اختر المحافظة</option>';
 
     Object.keys(YEMEN_LOCATIONS).forEach((gov) => {
@@ -1664,14 +1664,15 @@
     const availableQty = getAvailableDonationQuantity(d);
     const expired = isDonationExpired(d);
 
+    let statusBadgeHtml = '';
     let helpActionHtml = '';
     if (expired) {
-      helpActionHtml = '<span class="badge badge-danger">منتهي العرض</span>';
+      statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-danger">منتهي العرض</span></div>';
     } else if (d.deliveryConfirmed) {
-      helpActionHtml = '<span class="badge badge-primary">تم تأكيد التسليم ✓</span>';
+      statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-primary">تم تأكيد التسليم ✓</span></div>';
     } else if (d.interestStatus === 'coordinating') {
+      statusBadgeHtml = `<div class="card-status-row"><span class="badge badge-secondary">جارٍ التنسيق (محجوز: ${Number(d.reservedByUser)})</span></div>`;
       helpActionHtml = `
-        <span class="badge badge-secondary">جارٍ التنسيق (محجوز: ${Number(d.reservedByUser)})</span>
         <button type="button" class="btn btn-primary btn-sm" data-confirm-delivery="${escapeHtml(d.id)}">تأكيد التسليم</button>
         <button type="button" class="btn btn-ghost btn-sm" data-cancel-interest="${escapeHtml(d.id)}">إلغاء الاهتمام</button>
       `;
@@ -1683,7 +1684,7 @@
     } else if (availableQty > 0) {
       helpActionHtml = `<button type="button" class="btn btn-secondary btn-sm" data-help-interest="${escapeHtml(d.id)}">أرغب في المساعدة</button>`;
     } else {
-      helpActionHtml = '<span class="badge badge-neutral">محجوز بالكامل</span>';
+      statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-neutral">محجوز بالكامل</span></div>';
     }
 
     const ownerButtons = showOwnerControls
@@ -1694,7 +1695,7 @@
       : '';
 
     const reportBtn = !d.isUserCreated
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="donation" data-report-id="${escapeHtml(d.id)}" data-report-label="${escapeHtml(d.title)}">إبلاغ</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm btn-report-subtle" data-report-type="donation" data-report-id="${escapeHtml(d.id)}" data-report-label="${escapeHtml(d.title)}">إبلاغ</button>`
       : '';
 
     const chatBtn = ['interested', 'coordinating', 'delivered'].includes(d.interestStatus)
@@ -1702,7 +1703,7 @@
       : '';
 
     return `
-      <article class="card">
+      <article class="card donation-card">
         ${imgHtml}
         <div class="card-top">
           <span class="badge badge-primary">${escapeHtml(d.type)}</span>
@@ -1716,6 +1717,7 @@
           <span>🚚 ${escapeHtml(d.deliveryMethod)}</span>
           <span>📅 ينتهي: ${escapeHtml(d.expiryDate)}</span>
         </div>
+        ${statusBadgeHtml}
         <div class="card-actions">
           <button type="button" class="btn btn-primary btn-sm" data-view-donation="${escapeHtml(d.id)}">عرض التبرع</button>
           ${helpActionHtml}
@@ -1777,8 +1779,10 @@
       : '';
 
     const reportBtn = !n.isUserCreated
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-report-type="need" data-report-id="${escapeHtml(n.id)}" data-report-label="${escapeHtml(n.title || n.type)}">إبلاغ</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm btn-report-subtle" data-report-type="need" data-report-id="${escapeHtml(n.id)}" data-report-label="${escapeHtml(n.title || n.type)}">إبلاغ</button>`
       : '';
+
+    const qtyMetaHtml = !n.allowPartial ? `<span>📦 الكمية المطلوبة: ${Number(n.quantity)}</span>` : '';
 
     return `
       <article class="card">
@@ -1793,16 +1797,20 @@
         <h3 class="card-title">${escapeHtml(n.title || n.type)}</h3>
         <p class="card-desc">${escapeHtml(n.description)}</p>
         ${progressHtml}
-        <div class="card-meta">
+        <div class="card-meta card-meta-need">
           <span>📍 ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
-          <span>📦 الكمية المطلوبة: ${Number(n.quantity)}</span>
-        </div>
-        ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>وصف الموقع التفصيلي (خاص بك):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
-        <div class="card-actions">
-          ${contributeBtn}
-          ${ownerButtons}
+          ${qtyMetaHtml}
           ${reportBtn}
         </div>
+        ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>وصف الموقع التفصيلي (خاص بك):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
+        ${
+          contributeBtn || ownerButtons
+            ? `<div class="card-actions">
+                ${contributeBtn}
+                ${ownerButtons}
+              </div>`
+            : ''
+        }
       </article>
     `;
   }
@@ -5715,7 +5723,22 @@
     });
   }
 
+  // ضبط شريط الحالة في تطبيق الأندرويد (أيقونات داكنة واضحة على خلفية فاتحة)
+  function initNativeStatusBar() {
+    try {
+      const sb = window.Capacitor?.Plugins?.StatusBar;
+      if (sb && window.Capacitor?.isNativePlatform?.()) {
+        sb.setOverlaysWebView?.({ overlay: false }).catch(() => {});
+        sb.setStyle?.({ style: 'LIGHT' }).catch(() => {});
+        sb.setBackgroundColor?.({ color: '#FFFFFF' }).catch(() => {});
+      }
+    } catch {
+      // تجاهل في بيئة المتصفح
+    }
+  }
+
   // التهيئة الأولية
+  initNativeStatusBar();
   initNetworkStatusMonitoring();
   bindEvents();
   renderAll();
