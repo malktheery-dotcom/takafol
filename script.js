@@ -2100,10 +2100,10 @@
     const email = String(user?.email || '').trim();
     const isPhoneAlias = email.toLowerCase().endsWith('@phone.takafol.app');
     const phone = String(profile?.phone || user?.user_metadata?.phone || user?.phone || '').trim();
-    if (isPhoneAlias) {
+    if (phone) {
       return phone;
     }
-    return email || phone;
+    return isPhoneAlias ? '' : email;
   }
 
   function renderAccount() {
@@ -2138,7 +2138,11 @@
 
     document.getElementById('profile-avatar').textContent = displayName.charAt(0).toUpperCase();
     document.getElementById('profile-display-name').textContent = displayName;
-    document.getElementById('profile-email-text').textContent = publicContact;
+    const profileContactEl = document.getElementById('profile-email-text');
+    if (profileContactEl) {
+      profileContactEl.textContent = publicContact;
+      profileContactEl.dir = 'ltr';
+    }
     document.getElementById('profile-role-badge').textContent = ROLE_LABELS[role] || 'مستخدم عادي';
 
     document.getElementById('profile-full-name').value = p.full_name || '';
