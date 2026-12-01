@@ -1469,9 +1469,9 @@ textarea {
 
 .notif-item {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -1484,20 +1484,46 @@ textarea {
   background: #f0faf6;
 }
 
-.notif-item-body strong {
-  display: block;
-  margin-bottom: 4px;
+.notif-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.notif-item-title {
+  flex: 1;
+  min-width: 0;
   color: var(--text);
+  font-size: 0.96rem;
+  line-height: 1.45;
+}
+
+.notif-item-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .notif-item-body p {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--muted);
   font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.notif-ref-code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .notif-item-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-shrink: 0;
   flex-wrap: wrap;
@@ -3603,6 +3629,9 @@ textarea {
   padding: 3px 10px;
   border-radius: 8px;
   direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .ticket-status-pill {
@@ -3783,7 +3812,8 @@ textarea {
 }
 
 .notif-action-panel {
-  margin-top: 10px;
+  width: 100%;
+  margin-top: 2px;
   background: #F8FAF9;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -3810,6 +3840,41 @@ textarea {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  width: 100%;
+}
+
+.notif-inline-actions a,
+.ticket-wa-actions a,
+.notif-contrib-actions a,
+.notif-item a.btn {
+  text-decoration: none !important;
+}
+
+.ticket-party-phone-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  direction: rtl;
+  width: 100%;
+}
+
+.ticket-party-phone {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .notif-inline-actions .btn,
+  .notif-inline-actions a.btn,
+  .ticket-wa-actions .btn,
+  .ticket-wa-actions a.btn,
+  .notif-contrib-actions .btn,
+  .notif-contrib-actions a.btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 .notif-delete-btn {

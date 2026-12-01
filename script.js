@@ -2450,6 +2450,12 @@
       return getNotifCategory(n) === commState.notifFilter;
     });
 
+    const formatNotificationText = (text) =>
+      escapeHtml(text || '').replace(
+        /\(?(TKF-\d+)\)?/g,
+        (m) => `<span class="notif-ref-code">${m}</span>`
+      );
+
     const canMediate = isAdmin() || hasPermission('can_link_donors_needs');
     const notifListEl = document.getElementById('notifications-list');
     if (notifListEl) {
@@ -2507,13 +2513,17 @@
                         <div class="ticket-party-box">
                           <strong>👤 المتبرع</strong>
                           <span>${escapeHtml(ticket.donor_name)}</span>
-                          <span dir="ltr">${escapeHtml(ticket.donor_phone || 'بدون رقم')}</span>
+                          <div class="ticket-party-phone-row">
+                            ${ticket.donor_phone ? `<span dir="ltr" class="ticket-party-phone">${escapeHtml(ticket.donor_phone)}</span>` : '<span>بدون رقم</span>'}
+                          </div>
                           <span>${escapeHtml(ticket.donor_governorate || '—')}${ticket.donor_district ? ` - ${escapeHtml(ticket.donor_district)}` : ''}</span>
                         </div>
                         <div class="ticket-party-box is-beneficiary">
                           <strong>🏠 المستفيد (سري للإدارة)</strong>
                           <span>${escapeHtml(ticket.beneficiary_name)}</span>
-                          <span dir="ltr">${escapeHtml(ticket.beneficiary_phone || 'بدون رقم')}</span>
+                          <div class="ticket-party-phone-row">
+                            ${ticket.beneficiary_phone ? `<span dir="ltr" class="ticket-party-phone">${escapeHtml(ticket.beneficiary_phone)}</span>` : '<span>بدون رقم</span>'}
+                          </div>
                           <span>${escapeHtml(ticket.need_governorate || '—')}${ticket.need_district ? ` - ${escapeHtml(ticket.need_district)}` : ''}</span>
                           ${ticket.need_location_details ? `<small class="hint">الموقع: ${escapeHtml(ticket.need_location_details)}</small>` : ''}
                         </div>
@@ -2677,16 +2687,18 @@
 
               return `
                 <div class="notif-item ${n.is_read ? '' : 'is-unread'}">
+                  <div class="notif-item-head">
+                    <strong class="notif-item-title">${formatNotificationText(n.title)}</strong>
+                    <div class="notif-item-actions">
+                      ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}" data-auto-read-notif="${escapeHtml(n.id)}">فتح المحادثة</button>` : ''}
+                      ${!n.is_read ? `<button type="button" class="btn btn-ghost btn-sm" data-mark-notif-read="${escapeHtml(n.id)}">تمت القراءة</button>` : '<span class="badge badge-neutral">مقروء</span>'}
+                      <button type="button" class="notif-delete-btn" data-delete-notif="${escapeHtml(n.id)}" aria-label="حذف الإشعار">حذف</button>
+                    </div>
+                  </div>
                   <div class="notif-item-body">
-                    <strong>${escapeHtml(n.title)}</strong>
-                    <p>${escapeHtml(n.message)}</p>
+                    <p>${formatNotificationText(n.message)}</p>
                     ${extraHtml}
                     <small class="muted-text">${escapeHtml(timeStr)}</small>
-                  </div>
-                  <div class="notif-item-actions">
-                    ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}" data-auto-read-notif="${escapeHtml(n.id)}">فتح المحادثة</button>` : ''}
-                    ${!n.is_read ? `<button type="button" class="btn btn-ghost btn-sm" data-mark-notif-read="${escapeHtml(n.id)}">تمت القراءة</button>` : '<span class="badge badge-neutral">مقروء</span>'}
-                    <button type="button" class="notif-delete-btn" data-delete-notif="${escapeHtml(n.id)}" aria-label="حذف الإشعار">حذف</button>
                   </div>
                 </div>
               `;
