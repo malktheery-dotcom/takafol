@@ -5,7 +5,7 @@
   "main": "config.example.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build:web": "node -e \"const fs=require('fs'); fs.mkdirSync('www',{recursive:true}); ['index.html','style.css','script.js','config.js','supabase-client.js','yemen-locations.js'].forEach(f=>fs.copyFileSync(f,'www/'+f)); console.log('Copied frontend files to www/');\"",
+    "build:web": "node -e \"const fs=require('fs'); fs.mkdirSync('www',{recursive:true}); ['index.html','style.css','script.js','config.js','supabase-client.js','yemen-locations.js'].forEach(f=>fs.copyFileSync(f,'www/'+f)); if(fs.existsSync('downloads')) fs.cpSync('downloads','www/downloads',{recursive:true}); console.log('Copied frontend files to www/');\"",
     "cap:sync": "npm run build:web && npx cap sync android",
     "android:build": "npm run cap:sync && cd android && gradlew.bat assembleDebug"
   },

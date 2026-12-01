@@ -3900,3 +3900,180 @@ textarea {
   box-shadow: 0 0 0 3px rgba(224, 122, 95, 0.25);
   transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
+
+/* =========================================================
+   نافذة تثبيت تطبيق تكافل العائمة (للزوار عبر المتصفح فقط)
+   ========================================================= */
+@keyframes slideUpBanner {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#takafol-app-install-banner {
+  position: fixed;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  right: 12px;
+  z-index: 48;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #FFFFFF;
+  border-radius: 22px;
+  border: 1px solid rgba(27, 107, 80, 0.12);
+  box-shadow: 0 12px 32px rgba(15, 31, 26, 0.14);
+  direction: rtl;
+  text-align: right;
+  animation: slideUpBanner 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#takafol-app-install-banner.is-visible {
+  display: flex !important;
+}
+
+.app-install-dismiss {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #718096;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 31, 26, 0.12);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.app-install-dismiss:hover {
+  background: #F1F5F9;
+  color: #1A202C;
+  transform: scale(1.06);
+}
+
+.app-install-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-install-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #F9FAF9;
+}
+
+.app-install-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.app-install-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.app-install-title {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #1A202C;
+  line-height: 1.2;
+}
+
+.app-install-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #E8F5E9;
+  color: #1B6B50;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.app-install-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #718096;
+  line-height: 1.45;
+}
+
+.app-install-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #1B6B50;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(27, 107, 80, 0.24);
+  transition: background 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.app-install-cta:hover {
+  background: #155640;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(27, 107, 80, 0.3);
+}
+
+.app-install-cta:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 520px) {
+  #takafol-app-install-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 13px 14px;
+  }
+
+  .app-install-cta {
+    width: 100%;
+    padding: 10px 14px;
+  }
+}
+
+@media (min-width: 920px) {
+  #takafol-app-install-banner {
+    max-width: 540px;
+    width: calc(100% - 32px);
+    bottom: 24px;
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+}

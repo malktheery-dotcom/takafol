@@ -7092,11 +7092,124 @@
     }
   }, 30000);
 
+  function initAppInstallBanner() {
+    const banner = document.getElementById('takafol-app-install-banner');
+    const dismissBtn = document.getElementById('dismiss-install-banner');
+    const installBtn = document.getElementById('install-app-cta');
+    if (!banner || !dismissBtn || !installBtn) return;
+
+    const DISMISS_KEY = 'takafol_app_install_dismissed_at';
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    const APK_URL = './downloads/Takafol-v1.0.0.apk';
+
+    const isCapacitorNative = Boolean(
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform()
+    );
+    const isStandalone = Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+
+    if (isCapacitorNative || isStandalone) {
+      banner.style.display = 'none';
+      banner.classList.remove('is-visible');
+      return;
+    }
+
+    try {
+      const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      if (dismissedAt && Date.now() - dismissedAt < SEVEN_DAYS_MS) {
+        banner.style.display = 'none';
+        banner.classList.remove('is-visible');
+        return;
+      }
+    } catch {
+      // تجاهل أخطاء التخزين المحلي في التصفح الخاص
+    }
+
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      banner.classList.remove('is-visible');
+      banner.style.display = 'none';
+    });
+
+    const hideBanner = () => {
+      banner.classList.remove('is-visible');
+      banner.style.display = 'none';
+      try {
+        localStorage.setItem(DISMISS_KEY, String(Date.now()));
+      } catch {
+        // تجاهل أخطاء التخزين المحلي
+      }
+    };
+
+    dismissBtn.addEventListener('click', hideBanner);
+
+    const triggerApkDownload = () => {
+      const link = document.createElement('a');
+      link.href = APK_URL;
+      link.setAttribute('download', 'Takafol-v1.0.0.apk');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('جاري تحميل تطبيق تكافل للأندرويد... افتح الملف بعد التنزيل للتثبيت', 'success');
+    };
+
+    installBtn.addEventListener('click', async () => {
+      const isIOS =
+        (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isIOS) {
+        showToast('على أجهزة آيفون وآيباد: اضغط على زر "مشاركة ← إضافة إلى الشاشة الرئيسية".', 'success');
+        return;
+      }
+
+      let apkReachable = true;
+      try {
+        const res = await fetch(APK_URL, { method: 'HEAD', cache: 'no-store' });
+        apkReachable = res.ok;
+      } catch {
+        apkReachable = false;
+      }
+
+      if (apkReachable) {
+        triggerApkDownload();
+        return;
+      }
+
+      if (deferredPrompt) {
+        try {
+          await deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+        } finally {
+          deferredPrompt = null;
+        }
+        return;
+      }
+
+      triggerApkDownload();
+    });
+
+    banner.style.display = '';
+    banner.classList.add('is-visible');
+  }
+
   // التهيئة الأولية
   initNativeStatusBar();
   initContactModal();
   initAdminResetPasswordModal();
   initNetworkStatusMonitoring();
+  initAppInstallBanner();
   bindEvents();
   renderAll();
   initAuth();
