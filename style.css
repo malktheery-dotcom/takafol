@@ -4068,12 +4068,13 @@ textarea {
   }
 }
 
-@media (min-width: 920px) {
+@media (min-width: 641px) {
   #takafol-app-install-banner {
-    max-width: 540px;
-    width: calc(100% - 32px);
+    right: 24px;
+    left: auto;
     bottom: 24px;
-    inset-inline: 0;
-    margin-inline: auto;
+    transform: none;
+    max-width: 460px;
+    width: auto;
   }
 }
