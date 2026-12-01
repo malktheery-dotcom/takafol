@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261212" />
+  <link rel="stylesheet" href="./style.css?v=20261213" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -353,6 +353,23 @@
               <div class="form-group">
                 <label for="donation-expiry">تاريخ انتهاء العرض <span class="req">*</span></label>
                 <input type="date" id="donation-expiry" required />
+              </div>
+            </div>
+
+            <div class="urgent-surplus-box">
+              <label class="checkbox-wrap" style="margin:0;">
+                <input type="checkbox" id="donation-is-urgent" />
+                <span><strong>فائض عاجل / طعام سريع التلف</strong> — يُثبت في أعلى القائمة مع مؤقت تنازلي وإشعار فوري لسواعد الخير</span>
+              </label>
+              <div class="form-group" id="donation-urgent-hours-group" hidden style="margin-top:10px;margin-bottom:0;">
+                <label for="donation-urgent-hours">مدة التوفر (بالساعات) <span class="req">*</span></label>
+                <select id="donation-urgent-hours">
+                  <option value="2">ساعتان (2 ساعة)</option>
+                  <option value="4" selected>4 ساعات</option>
+                  <option value="6">6 ساعات</option>
+                  <option value="12">12 ساعة</option>
+                  <option value="24">24 ساعة</option>
+                </select>
               </div>
             </div>
 
@@ -908,7 +925,7 @@
         <div class="admin-tabs-bar admin-section-tabs" role="tablist" aria-label="أقسام لوحة الإدارة">
           <button type="button" class="chip active" data-admin-tab="all">الكل</button>
           <button type="button" class="chip" data-admin-tab="members">إدارة الأعضاء والصلاحيات</button>
-          <button type="button" class="chip" data-admin-tab="linking">ربط المتبرعين بأصحاب الاحتياج</button>
+          <button type="button" class="chip" data-admin-tab="linking">غرفة عمليات الربط والوساطة</button>
           <button type="button" class="chip" data-admin-tab="content">التبرعات والاحتياجات</button>
           <button type="button" class="chip" data-admin-tab="reports">البلاغات وسجل التدقيق</button>
         </div>
@@ -1000,6 +1017,23 @@
           </div>
         </div>
 
+        <!-- 1. التطابقات المقترحة (المطابقة الذكية التلقائية) -->
+        <div class="admin-section section-card-container" data-admin-section="linking">
+          <div class="section-card-header">
+            <div class="section-card-title-group">
+              <svg class="section-card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+              </svg>
+              <h2>التطابقات المقترحة (المطابقة الذكية التلقائية)</h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="refresh-smart-matches-btn">تحديث المطابقات</button>
+          </div>
+          <div class="section-card-body">
+            <div id="admin-smart-matches-list" class="smart-matches-grid"></div>
+          </div>
+        </div>
+
+        <!-- 2. غرفة عمليات الربط والوساطة (تذاكر التنسيق والوساطة) -->
         <div class="admin-section section-card-container" data-admin-section="linking">
           <div class="section-card-header">
             <div class="section-card-title-group">
@@ -1007,11 +1041,14 @@
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
               </svg>
-              <h2>ربط المتبرعين بأصحاب الاحتياج وإرسال البيانات</h2>
+              <h2>غرفة عمليات الربط والوساطة — تذاكر التنسيق</h2>
             </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="toggle-manual-ticket-btn">+ إنشاء تذكرة ربط يدوية</button>
           </div>
           <div class="section-card-body">
-            <div class="linking-card">
+            <!-- نموذج إنشاء تذكرة ربط يدوية -->
+            <div id="manual-ticket-form-wrap" class="linking-card" hidden style="margin-bottom:18px;">
+              <h3 style="margin:0 0 12px;font-size:1.05rem;">إنشاء تذكرة ربط ووساطة يدوية</h3>
               <div class="form-row">
                 <div class="form-group">
                   <label for="link-donor-select">اختيار المتبرع <span class="req">*</span></label>
@@ -1027,46 +1064,61 @@
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="link-need-select">اختيار طلب الاحتياج <span class="req">*</span></label>
-                <select id="link-need-select">
-                  <option value="">-- اختر احتياجًا --</option>
-                </select>
-              </div>
-
-              <div class="linking-fields-box">
-                <div class="linking-fields-head">
-                  <strong>البيانات المراد إرسالها للمتبرع:</strong>
-                  <div class="linking-presets">
-                    <button type="button" class="btn btn-ghost btn-sm" id="link-preset-full">البيانات كاملة</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="link-preset-partial">بيانات جزئية</button>
-                  </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="link-need-select">اختيار طلب الاحتياج <span class="req">*</span></label>
+                  <select id="link-need-select">
+                    <option value="">-- اختر احتياجًا --</option>
+                  </select>
                 </div>
-                <div class="linking-checkboxes">
-                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-name" checked /> الاسم الكامل لصاحب الحاجة</label>
-                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-phone" checked /> رقم الجوال</label>
-                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-region" checked /> المحافظة والمديرية</label>
-                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-location" checked /> الموقع التفصيلي</label>
-                  <label class="checkbox-pill"><input type="checkbox" id="link-chk-description" checked /> وصف الاحتياج والكمية</label>
+                <div class="form-group">
+                  <label for="link-pledged-qty">الكمية المخصصة <span class="req">*</span></label>
+                  <input type="number" id="link-pledged-qty" min="1" value="1" />
                 </div>
               </div>
 
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="link-delivery-mode">طريقة التسليم والوساطة</label>
+                  <select id="link-delivery-mode">
+                    <option value="admin_volunteer">عبر متطوع / فريق تكافل (وساطة كاملة)</option>
+                    <option value="neutral_point">نقطة تسليم محايدة</option>
+                    <option value="direct_consented">تواصل مباشر بموافقة الطرفين</option>
+                  </select>
+                </div>
+                <div class="form-group" id="link-neutral-point-group" hidden>
+                  <label for="link-neutral-point-input">تفاصيل نقطة التسليم المحايدة</label>
+                  <input type="text" id="link-neutral-point-input" placeholder="مثال: جامع الخير، أو مقر المبادرة..." />
+                </div>
+              </div>
+
               <div class="form-group">
-                <label for="link-notes">ملاحظات إضافية للتنسيق (اختياري)</label>
+                <label for="link-notes">ملاحظات الإدارة للتنسيق (اختياري)</label>
                 <input type="text" id="link-notes" placeholder="مثال: يرجى التواصل قبل التوجه للموقع..." />
               </div>
 
-              <div class="form-group">
-                <label for="link-preview-text">معاينة بطاقة البيانات المنسقة</label>
-                <textarea id="link-preview-text" rows="6" readonly class="linking-preview-textarea"></textarea>
-              </div>
-
               <div class="linking-actions">
-                <button type="button" class="btn btn-primary" id="link-send-inapp-btn">إرسال كإشعار داخل التطبيق</button>
-                <button type="button" class="btn btn-secondary" id="link-copy-card-btn">نسخ بطاقة البيانات المنسقة</button>
-                <button type="button" class="btn btn-whatsapp" id="link-whatsapp-btn">إرسال عبر واتساب</button>
+                <button type="button" class="btn btn-primary" id="manual-create-ticket-btn">إنشاء تذكرة التنسيق</button>
+                <button type="button" class="btn btn-ghost" id="cancel-manual-ticket-btn">إلغاء</button>
               </div>
             </div>
+
+            <!-- شريط تصفية التذاكر -->
+            <div class="admin-section-head">
+              <div class="admin-filter-bar">
+                <input type="search" id="admin-tickets-search" placeholder="بحث برقم التذكرة TKF- أو الاسم أو الاحتياج..." aria-label="بحث في التذاكر" />
+                <select id="admin-tickets-status-filter" aria-label="تصفية التذاكر حسب الحالة">
+                  <option value="all">كل الحالات</option>
+                  <option value="new">جديد</option>
+                  <option value="coordinating">جاري التنسيق</option>
+                  <option value="in_transit">في طريق التسليم</option>
+                  <option value="delivered">تم التسليم بنجاح</option>
+                  <option value="cancelled">ملغي</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="admin-mediation-tickets-list" class="tickets-list"></div>
           </div>
         </div>
 
@@ -1268,6 +1320,75 @@
         </button>
       </div>
       <button type="button" class="btn btn-ghost btn-block" id="close-quick-add">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تعهد المتبرع بتلبية احتياج (سألبّي هذه الحاجة) -->
+  <div id="pledge-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pledge-modal-title">
+      <button type="button" class="modal-close" id="close-pledge-modal" aria-label="إغلاق">×</button>
+      <h2 id="pledge-modal-title">سألبّي هذه الحاجة</h2>
+      <p class="section-sub" id="pledge-need-summary" style="margin-bottom:14px;"></p>
+      <form id="pledge-form" novalidate>
+        <input type="hidden" id="pledge-need-id" value="" />
+        <div class="form-group">
+          <label for="pledge-quantity">الكمية التي يمكنك تغطيتها <span class="req">*</span></label>
+          <input type="number" id="pledge-quantity" min="1" value="1" required />
+          <small class="hint" id="pledge-remaining-hint"></small>
+        </div>
+        <div class="form-group">
+          <label for="pledge-delivery-mode">طريقة التسليم المفضلة <span class="req">*</span></label>
+          <select id="pledge-delivery-mode" required>
+            <option value="admin_volunteer">عبر متطوع / فريق تكافل (وساطة آمنة)</option>
+            <option value="neutral_point">التسليم في نقطة محايدة</option>
+            <option value="direct_consented">توصيل مباشر (بإشراف الإدارة)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="pledge-notes">ملاحظة إضافية للإدارة (اختياري)</label>
+          <textarea id="pledge-notes" rows="2" maxlength="500" placeholder="مثال: متوفر التسليم اليوم بعد العصر..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="pledge-submit-btn">تأكيد التعهد وإرسال للإدارة</button>
+          <button type="button" class="btn btn-ghost" id="cancel-pledge-btn">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة مشاركة بطاقة بيانات مضبوطة الخصوصية من التذكرة -->
+  <div id="ticket-share-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="ticket-share-modal-title">
+      <button type="button" class="modal-close" id="close-ticket-share-modal" aria-label="إغلاق">×</button>
+      <h2 id="ticket-share-modal-title">إرسال بطاقة التنسيق للمتبرع</h2>
+      <p class="section-sub" id="ticket-share-subtitle" style="margin-bottom:12px;"></p>
+      <input type="hidden" id="ticket-share-id" value="" />
+      <div class="linking-fields-box" style="margin-bottom:12px;">
+        <div class="linking-fields-head">
+          <strong>ضوابط الخصوصية (البيانات الظاهرة للمتبرع):</strong>
+          <div class="linking-presets">
+            <button type="button" class="btn btn-ghost btn-sm" id="ticket-share-preset-full">كاملة</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ticket-share-preset-partial">جزئية</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ticket-share-preset-hidden">مخفية (وساطة فقط)</button>
+          </div>
+        </div>
+        <div class="linking-checkboxes">
+          <label class="checkbox-pill"><input type="checkbox" id="ticket-chk-name" /> الاسم الكامل للمستفيد</label>
+          <label class="checkbox-pill"><input type="checkbox" id="ticket-chk-phone" /> رقم الجوال</label>
+          <label class="checkbox-pill"><input type="checkbox" id="ticket-chk-region" checked /> المحافظة والمديرية</label>
+          <label class="checkbox-pill"><input type="checkbox" id="ticket-chk-location" /> الموقع التفصيلي</label>
+          <label class="checkbox-pill"><input type="checkbox" id="ticket-chk-description" checked /> وصف الاحتياج والكمية</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="ticket-share-preview">معاينة البطاقة</label>
+        <textarea id="ticket-share-preview" rows="6" readonly class="linking-preview-textarea"></textarea>
+      </div>
+      <div class="linking-actions">
+        <button type="button" class="btn btn-primary" id="ticket-share-inapp-btn">إرسال كإشعار داخل التطبيق</button>
+        <button type="button" class="btn btn-secondary" id="ticket-share-copy-btn">نسخ البطاقة</button>
+        <button type="button" class="btn btn-whatsapp" id="ticket-share-wa-btn">إرسال للمتبرع (واتساب)</button>
+      </div>
     </div>
   </div>
 
@@ -1511,6 +1632,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261212"></script>
+  <script src="./script.js?v=20261213"></script>
 </body>
 </html>

@@ -315,10 +315,13 @@
       reservedByUser: 0,
       deliveryConfirmed: false,
       locationDetails: '',
+      isUrgent: false,
+      expiresAt: null,
       ...d,
       quantity: Math.max(1, Number(d.quantity) || 1),
       reservedQuantity: Math.max(0, Number(d.reservedQuantity) || 0),
-      reservedByUser: Math.max(0, Number(d.reservedByUser) || 0)
+      reservedByUser: Math.max(0, Number(d.reservedByUser) || 0),
+      isUrgent: Boolean(d.isUrgent)
     };
   }
 
@@ -484,7 +487,7 @@
   }
 
   const PUBLIC_DONATION_COLUMNS =
-    'id, donor_id, title, type, description, quantity, reserved_quantity, governorate, district, delivery_method, expiry_date, image_url, hidden, delivery_confirmed, created_at, updated_at';
+    'id, donor_id, title, type, description, quantity, reserved_quantity, governorate, district, delivery_method, expiry_date, image_url, hidden, delivery_confirmed, created_at, updated_at, is_urgent, expires_at';
   const PUBLIC_NEED_COLUMNS =
     'id, title, type, description, quantity, fulfilled_quantity, governorate, district, urgency, status, allow_partial, image_url, hidden, created_at, updated_at, is_mine';
   const NEED_PUBLIC_RETURN_COLUMNS =
@@ -536,6 +539,8 @@
       locationDetails: row.location_details || '',
       deliveryMethod: row.delivery_method,
       expiryDate: row.expiry_date,
+      isUrgent: Boolean(row.is_urgent),
+      expiresAt: row.expires_at || null,
       image: row.image_url || '',
       hidden: Boolean(row.hidden),
       isUserCreated: isOwner,
@@ -926,6 +931,9 @@
     auditLogs: [],
     auditReady: true,
     linkingReady: true,
+    ticketsReady: true,
+    smartMatches: [],
+    mediationTickets: [],
     linking: {
       donors: [],
       donations: [],
@@ -943,7 +951,9 @@
       reportsSearch: '',
       reportsType: 'all',
       auditSearch: '',
-      auditCategory: 'all'
+      auditCategory: 'all',
+      ticketsSearch: '',
+      ticketsStatus: 'all'
     }
   };
 
@@ -1031,7 +1041,11 @@
       }
 
       if (isAdmin() || hasPermission('can_link_donors_needs')) {
-        const linkingRes = await window.supabaseClient.rpc('admin_get_linking_data');
+        const [linkingRes, smartRes, ticketsRes] = await Promise.all([
+          window.supabaseClient.rpc('admin_get_linking_data'),
+          window.supabaseClient.rpc('get_smart_matches'),
+          window.supabaseClient.rpc('admin_get_mediation_tickets')
+        ]);
         if (linkingRes.error) {
           adminState.linkingReady = false;
           adminState.linking = { donors: [], donations: [], needs: [], links: [] };
@@ -1044,6 +1058,14 @@
             needs: Array.isArray(d.needs) ? d.needs : [],
             links: Array.isArray(d.links) ? d.links : []
           };
+        }
+        adminState.smartMatches = !smartRes.error && Array.isArray(smartRes.data) ? smartRes.data : [];
+        if (ticketsRes.error) {
+          adminState.ticketsReady = false;
+          adminState.mediationTickets = [];
+        } else {
+          adminState.ticketsReady = true;
+          adminState.mediationTickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
         }
       }
     } catch (err) {
@@ -1236,8 +1258,24 @@
 
   // حساب الكمية المتاحة والتحقق من الصلاحية
   function isDonationExpired(d) {
+    if (d.expiresAt) {
+      const ts = new Date(d.expiresAt).getTime();
+      if (!Number.isNaN(ts) && ts <= Date.now()) return true;
+    }
     if (!d.expiryDate) return false;
     return d.expiryDate < todayStr();
+  }
+
+  function formatUrgentRemaining(expiresAt) {
+    if (!expiresAt) return '';
+    const diffMs = new Date(expiresAt).getTime() - Date.now();
+    if (Number.isNaN(diffMs) || diffMs <= 0) return '';
+    const totalMins = Math.floor(diffMs / 60000);
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    const hh = String(hrs).padStart(2, '0');
+    const mm = String(mins).padStart(2, '0');
+    return `${hh}:${mm}`;
   }
 
   function getAvailableDonationQuantity(d) {
@@ -1264,9 +1302,20 @@
   }
 
   function getFilteredDonations() {
-    return state.donations.filter((d) =>
-      matchesFilter(d, [d.title, d.description, d.type, d.governorate, d.district])
-    );
+    return state.donations
+      .filter((d) =>
+        !isDonationExpired(d) &&
+        matchesFilter(d, [d.title, d.description, d.type, d.governorate, d.district])
+      )
+      .sort((a, b) => {
+        const aUrg = a.isUrgent && a.expiresAt ? 1 : 0;
+        const bUrg = b.isUrgent && b.expiresAt ? 1 : 0;
+        if (aUrg !== bUrg) return bUrg - aUrg;
+        if (aUrg && bUrg) {
+          return new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime();
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
   }
 
   function getFilteredNeeds() {
@@ -1668,11 +1717,12 @@
 
     const availableQty = getAvailableDonationQuantity(d);
     const expired = isDonationExpired(d);
+    const urgentRemaining = d.isUrgent && d.expiresAt && !expired ? formatUrgentRemaining(d.expiresAt) : '';
 
     let statusBadgeHtml = '';
     let helpActionHtml = '';
     if (expired) {
-      statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-danger">منتهي العرض</span></div>';
+      statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-danger">منتهي الصلاحية</span></div>';
     } else if (d.deliveryConfirmed) {
       statusBadgeHtml = '<div class="card-status-row"><span class="badge badge-primary">تم تأكيد التسليم ✓</span></div>';
     } else if (d.interestStatus === 'coordinating') {
@@ -1708,10 +1758,11 @@
       : '';
 
     return `
-      <article class="card donation-card">
+      <article class="card donation-card ${urgentRemaining ? 'is-urgent-card' : ''}">
         ${imgHtml}
         <div class="card-top">
           <span class="badge badge-primary">${escapeHtml(d.type)}</span>
+          ${urgentRemaining ? `<span class="urgent-timer-badge" data-urgent-expires="${escapeHtml(d.expiresAt)}">عاجل • متبقي ${escapeHtml(urgentRemaining)} ساعة</span>` : ''}
           <span class="badge badge-neutral">المتاح: ${availableQty} من ${Number(d.quantity)}</span>
           ${showOwnerControls && d.hidden ? '<span class="badge badge-danger">مخفي من الإدارة</span>' : ''}
         </div>
@@ -1746,34 +1797,25 @@
       ? `<div class="badge badge-primary">✨ وجدنا تبرعًا قد يناسب احتياجك (${matches.length})</div>`
       : '';
 
-    const remaining = Math.max(0, Number(n.quantity) - Number(n.fulfilledQuantity));
-    const pct = n.quantity > 0 ? Math.min(100, Math.round((n.fulfilledQuantity / n.quantity) * 100)) : 0;
+    const totalQty = Math.max(1, Number(n.quantity) || 1);
+    const fulfilledQty = Math.min(totalQty, Math.max(0, Number(n.fulfilledQuantity) || 0));
+    const remaining = Math.max(0, totalQty - fulfilledQty);
+    const pct = Math.min(100, Math.round((fulfilledQty / totalQty) * 100));
+    const isCompleted = n.status === 'اكتملت الحاجة' || remaining <= 0;
 
-    const progressHtml = n.allowPartial
-      ? `
-        <div class="partial-stats">
-          <div><small>المطلوبة</small><strong>${Number(n.quantity)}</strong></div>
-          <div><small>تم توفيرها</small><strong>${Number(n.fulfilledQuantity)}</strong></div>
-          <div><small>المتبقية</small><strong>${remaining}</strong></div>
+    const progressHtml = `
+      <div class="need-progress-wrap">
+        <div class="need-progress-head">
+          <span>تم تغطية ${fulfilledQty} من ${totalQty} — المتبقي ${remaining}</span>
+          <span>${pct}%</span>
         </div>
-        <div class="progress-wrap">
-          <div class="progress-head">
-            <span>نسبة اكتمال الحاجة</span>
-            <span>${pct}%</span>
-          </div>
-          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-        </div>
-      `
-      : '';
+        <div class="progress-bar"><div class="progress-fill is-emerald" style="width:${pct}%"></div></div>
+      </div>
+    `;
 
-    const canContribute = n.allowPartial && n.status !== 'اكتملت الحاجة' && remaining > 0;
-    const contributeBtn = canContribute
-      ? `
-        <div class="partial-contribute-row">
-          <input type="number" class="partial-qty-input" id="contrib-qty-${escapeHtml(n.id)}" min="1" max="${remaining}" value="1" aria-label="كمية المساهمة" />
-          <button type="button" class="btn btn-secondary btn-sm" data-contribute-need="${escapeHtml(n.id)}">ساهم في الإكمال</button>
-        </div>
-      `
+    const canPledge = !n.isUserCreated && !isCompleted;
+    const pledgeBtn = canPledge
+      ? `<button type="button" class="btn btn-primary btn-sm" data-open-pledge="${escapeHtml(n.id)}">سألبّي هذه الحاجة</button>`
       : '';
 
     const ownerButtons = showOwnerControls
@@ -1787,15 +1829,13 @@
       ? `<button type="button" class="btn btn-ghost btn-sm btn-report-subtle" data-report-type="need" data-report-id="${escapeHtml(n.id)}" data-report-label="${escapeHtml(n.title || n.type)}">إبلاغ</button>`
       : '';
 
-    const qtyMetaHtml = !n.allowPartial ? `<span>📦 الكمية المطلوبة: ${Number(n.quantity)}</span>` : '';
-
     return `
       <article class="card">
         ${imgHtml}
         <div class="card-top">
           <span class="badge badge-secondary">${escapeHtml(n.type)}</span>
           <span class="badge ${getUrgencyBadgeClass(n.urgency)}">${escapeHtml(n.urgency)}</span>
-          <span class="badge ${getStatusBadgeClass(n.status)}">${escapeHtml(n.status)}</span>
+          ${isCompleted ? '<span class="badge badge-fulfilled">مكتملة بحمد الله ✓</span>' : `<span class="badge ${getStatusBadgeClass(n.status)}">${escapeHtml(n.status)}</span>`}
           ${showOwnerControls && n.hidden ? '<span class="badge badge-danger">مخفي من الإدارة</span>' : ''}
         </div>
         ${matchHtml}
@@ -1804,14 +1844,13 @@
         ${progressHtml}
         <div class="card-meta card-meta-need">
           <span>📍 ${escapeHtml(n.governorate)} - ${escapeHtml(n.district)}</span>
-          ${qtyMetaHtml}
           ${reportBtn}
         </div>
         ${showOwnerControls && n.locationDetails ? `<div class="location-details-box"><strong>وصف الموقع التفصيلي (خاص بك):</strong><span>${escapeHtml(n.locationDetails)}</span></div>` : ''}
         ${
-          contributeBtn || ownerButtons
+          pledgeBtn || ownerButtons
             ? `<div class="card-actions">
-                ${contributeBtn}
+                ${pledgeBtn}
                 ${ownerButtons}
               </div>`
             : ''
@@ -2778,6 +2817,8 @@
     contribution_approved: { label: 'اعتماد مساهمة', icon: '✅', badgeClass: 'audit-badge-add', category: 'contributions' },
     contribution_rejected: { label: 'رفض مساهمة', icon: '❌', badgeClass: 'audit-badge-delete', category: 'contributions' },
     donor_need_linked: { label: 'ربط متبرع بصاحب احتياج', icon: '🤝', badgeClass: 'audit-badge-add', category: 'contributions' },
+    mediation_ticket_created: { label: 'إنشاء تذكرة وساطة', icon: '🎫', badgeClass: 'audit-badge-add', category: 'contributions' },
+    mediation_ticket_updated: { label: 'تحديث تذكرة وساطة', icon: '🔄', badgeClass: 'audit-badge-edit', category: 'contributions' },
     admin_member_profile_updated: { label: 'تعديل بيانات عضو', icon: '✏️', badgeClass: 'audit-badge-edit', category: 'members' },
     member_permissions_updated: { label: 'تحديث صلاحيات عضو', icon: '🔐', badgeClass: 'audit-badge-edit', category: 'members' },
     profile_role_changed: { label: 'تغيير دور عضو', icon: '👤', badgeClass: 'audit-badge-edit', category: 'members' },
@@ -2793,6 +2834,7 @@
     reports: 'البلاغات',
     need_contributions: 'المساهمات',
     donor_need_links: 'ربط المتبرعين',
+    mediation_tickets: 'تذاكر الوساطة',
     audit_logs: 'سجل التدقيق',
     donation_claims: 'حجوزات التبرعات'
   };
@@ -3299,45 +3341,229 @@
     }
   }
 
+  const TICKET_STATUS_LABELS = {
+    new: 'جديد',
+    coordinating: 'جاري التنسيق',
+    in_transit: 'في طريق التسليم',
+    delivered: 'تم التسليم بنجاح',
+    cancelled: 'ملغي'
+  };
+
+  const DELIVERY_MODE_LABELS = {
+    admin_volunteer: 'عبر متطوع / فريق تكافل',
+    neutral_point: 'نقطة تسليم محايدة',
+    direct_consented: 'تواصل مباشر بموافقة الطرفين'
+  };
+
+  function buildWhatsAppHref(phone, text) {
+    const digits = String(phone || '').replace(/[^\d]/g, '');
+    return digits
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
   function renderAdminLinking() {
     const donorSel = document.getElementById('link-donor-select');
     const donationSel = document.getElementById('link-donation-select');
     const needSel = document.getElementById('link-need-select');
     const historyEl = document.getElementById('admin-links-history');
-    if (!donorSel || !donationSel || !needSel) return;
+    const smartListEl = document.getElementById('admin-smart-matches-list');
+    const ticketsListEl = document.getElementById('admin-mediation-tickets-list');
 
-    const prevDonor = donorSel.value;
-    const prevDonation = donationSel.value;
-    const prevNeed = needSel.value;
+    if (donorSel && donationSel && needSel) {
+      const prevDonor = donorSel.value;
+      const prevDonation = donationSel.value;
+      const prevNeed = needSel.value;
 
-    const donors = adminState.linking.donors || [];
-    const donations = adminState.linking.donations || [];
-    const needs = adminState.linking.needs || [];
+      const donors = adminState.linking.donors || [];
+      const donations = adminState.linking.donations || [];
+      const needs = adminState.linking.needs || [];
 
-    donorSel.innerHTML =
-      '<option value="">-- اختر متبرعًا --</option>' +
-      donors
-        .map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.full_name)} ${d.phone ? `(${escapeHtml(d.phone)})` : ''} — ${escapeHtml(ROLE_LABELS[d.role] || d.role)}</option>`)
-        .join('');
-    if (prevDonor) donorSel.value = prevDonor;
+      donorSel.innerHTML =
+        '<option value="">-- اختر متبرعًا --</option>' +
+        donors
+          .map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.full_name)} ${d.phone ? `(${escapeHtml(d.phone)})` : ''} — ${escapeHtml(ROLE_LABELS[d.role] || d.role)}</option>`)
+          .join('');
+      if (prevDonor) donorSel.value = prevDonor;
 
-    const filteredDonations = prevDonor ? donations.filter((don) => don.donor_id === prevDonor) : donations;
-    const donationsToShow = filteredDonations.length ? filteredDonations : donations;
-    donationSel.innerHTML =
-      '<option value="">-- بدون تبرع محدد --</option>' +
-      donationsToShow
-        .map((don) => `<option value="${escapeHtml(don.id)}">${escapeHtml(don.title)} (${escapeHtml(don.type)} - ${escapeHtml(don.governorate)})</option>`)
-        .join('');
-    if (prevDonation) donationSel.value = prevDonation;
+      const filteredDonations = prevDonor ? donations.filter((don) => don.donor_id === prevDonor) : donations;
+      const donationsToShow = filteredDonations.length ? filteredDonations : donations;
+      donationSel.innerHTML =
+        '<option value="">-- بدون تبرع محدد --</option>' +
+        donationsToShow
+          .map((don) => `<option value="${escapeHtml(don.id)}">${escapeHtml(don.title)} (${escapeHtml(don.type)} - ${escapeHtml(don.governorate)})</option>`)
+          .join('');
+      if (prevDonation) donationSel.value = prevDonation;
 
-    needSel.innerHTML =
-      '<option value="">-- اختر احتياجًا --</option>' +
-      needs
-        .map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.title)} — ${escapeHtml(n.requester_name)} (${escapeHtml(n.governorate)} - ${escapeHtml(n.status)})</option>`)
-        .join('');
-    if (prevNeed) needSel.value = prevNeed;
+      needSel.innerHTML =
+        '<option value="">-- اختر احتياجًا --</option>' +
+        needs
+          .filter((n) => n.status !== 'اكتملت الحاجة')
+          .map((n) => {
+            const rem = Math.max(0, Number(n.quantity || 1) - Number(n.fulfilled_quantity || 0));
+            return `<option value="${escapeHtml(n.id)}">${escapeHtml(n.title)} — ${escapeHtml(n.requester_name)} (${escapeHtml(n.governorate)} • متبقي ${rem})</option>`;
+          })
+          .join('');
+      if (prevNeed) needSel.value = prevNeed;
+    }
 
-    updateLinkingPreview();
+    if (smartListEl) {
+      const matches = adminState.smartMatches || [];
+      smartListEl.innerHTML = matches.length
+        ? matches
+            .map((m) => {
+              const isExcellent = m.match_tier === 'excellent';
+              const suggestedQty = Math.max(1, Math.min(Number(m.donation_available_qty || 1), Number(m.need_remaining_qty || 1)));
+              return `
+                <div class="smart-match-card">
+                  <div class="smart-match-top">
+                    <span class="smart-match-score ${isExcellent ? 'is-excellent' : 'is-good'}">${isExcellent ? '✨ تطابق ممتاز (نفس المديرية)' : '✓ تطابق جيد (نفس المحافظة)'}</span>
+                    <span class="badge badge-neutral">${escapeHtml(m.donation_type)}</span>
+                  </div>
+                  <div class="smart-match-pair">
+                    <div>
+                      <strong>🎁 ${escapeHtml(m.donation_title)}</strong>
+                      <div class="muted-text" style="font-size:0.8rem;">المتبرع: ${escapeHtml(m.donor_name)}</div>
+                      <div class="muted-text" style="font-size:0.8rem;">📍 ${escapeHtml(m.donation_governorate)} - ${escapeHtml(m.donation_district)} (متاح: ${Number(m.donation_available_qty)})</div>
+                    </div>
+                    <span class="smart-match-arrow">⇄</span>
+                    <div>
+                      <strong>🎯 ${escapeHtml(m.need_title)}</strong>
+                      <div class="muted-text" style="font-size:0.8rem;">المستفيد: ${escapeHtml(m.beneficiary_name)}</div>
+                      <div class="muted-text" style="font-size:0.8rem;">📍 ${escapeHtml(m.need_governorate)} - ${escapeHtml(m.need_district)} (متبقي: ${Number(m.need_remaining_qty)})</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    data-create-match-ticket="${escapeHtml(m.need_id)}"
+                    data-match-donor="${escapeHtml(m.donor_id)}"
+                    data-match-donation="${escapeHtml(m.donation_id)}"
+                    data-match-qty="${suggestedQty}">
+                    إنشاء تذكرة ربط (كمية: ${suggestedQty})
+                  </button>
+                </div>
+              `;
+            })
+            .join('')
+        : '<div class="empty-state">لا توجد تطابقات ذكية مقترحة حاليًا.</div>';
+    }
+
+    if (ticketsListEl) {
+      if (!adminState.ticketsReady) {
+        ticketsListEl.innerHTML = '<div class="empty-state">نظام تذاكر الوساطة يتطلب تنفيذ ملف <code>supabase/phase23_mediation_matching_fulfillment_v2.sql</code> في قاعدة البيانات.</div>';
+      } else {
+        const q = (adminState.filters.ticketsSearch || '').trim().toLowerCase();
+        const stFilter = adminState.filters.ticketsStatus || 'all';
+        const filteredTickets = (adminState.mediationTickets || []).filter((t) => {
+          if (stFilter !== 'all' && t.status !== stFilter) return false;
+          if (q) {
+            const hay = `${t.reference_code} ${t.donor_name} ${t.donor_phone} ${t.beneficiary_name} ${t.beneficiary_phone} ${t.need_title} ${t.need_governorate} ${t.need_district}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        ticketsListEl.innerHTML = filteredTickets.length
+          ? filteredTickets
+              .map((t) => {
+                const modeLabel = DELIVERY_MODE_LABELS[t.delivery_mode] || t.delivery_mode;
+                const donorWaText =
+                  `السلام عليكم أخي الكريم *${t.donor_name}*، معكم إدارة *منصة تكافل*.\n` +
+                  `بخصوص تذكرة التنسيق رقم *${t.reference_code}*:\n` +
+                  `• الاحتياج: ${t.need_title}\n` +
+                  `• الكمية المتعهد بها: ${t.pledged_quantity}\n` +
+                  `• طريقة التسليم: ${modeLabel}\n` +
+                  (t.neutral_point_details ? `• نقطة التسليم: ${t.neutral_point_details}\n` : '') +
+                  `\nنرجو تأكيد جاهزيتكم لإتمام التنسيق. جزاكم الله خيرًا!`;
+
+                const benWaText =
+                  `السلام عليكم *${t.beneficiary_name}*، معكم إدارة *منصة تكافل*.\n` +
+                  `نبشركم بتوفر مساعدة لطلبكم (*${t.need_title}*) بكمية (${t.pledged_quantity}) ضمن التذكرة رقم *${t.reference_code}*.\n` +
+                  `• طريقة التسليم المقترحة: ${modeLabel}\n` +
+                  (t.neutral_point_details ? `• نقطة الاستلام: ${t.neutral_point_details}\n` : '') +
+                  `\nيرجى تأكيد التواجد والموعد المناسب للاستلام بكرامة وأمان.`;
+
+                const donorWaHref = buildWhatsAppHref(t.donor_phone, donorWaText);
+                const benWaHref = buildWhatsAppHref(t.beneficiary_phone, benWaText);
+                const isLocked = t.status === 'delivered';
+
+                const stages = [
+                  { key: 'new', label: 'جديد' },
+                  { key: 'coordinating', label: 'جاري التنسيق' },
+                  { key: 'in_transit', label: 'في طريق التسليم' },
+                  { key: 'delivered', label: 'تم التسليم بنجاح' },
+                  { key: 'cancelled', label: 'ملغي', danger: true }
+                ];
+
+                return `
+                  <article class="ticket-card" data-ticket-id="${escapeHtml(t.id)}">
+                    <div class="ticket-head">
+                      <div class="ticket-title-row">
+                        <span class="ticket-ref-code">${escapeHtml(t.reference_code)}</span>
+                        <strong>${escapeHtml(t.need_title)}</strong>
+                        <span class="badge badge-neutral">الكمية: ${Number(t.pledged_quantity)}</span>
+                        ${t.donation_title ? `<span class="badge badge-primary">🎁 ${escapeHtml(t.donation_title)}</span>` : ''}
+                      </div>
+                      <span class="ticket-status-pill status-${escapeHtml(t.status)}">${escapeHtml(TICKET_STATUS_LABELS[t.status] || t.status)}</span>
+                    </div>
+
+                    <div class="ticket-parties-grid">
+                      <div class="ticket-party-box">
+                        <strong>👤 بيانات المتبرع</strong>
+                        <span>الاسم: ${escapeHtml(t.donor_name)}</span>
+                        <span>الجوال: <span dir="ltr">${escapeHtml(t.donor_phone || 'غير متوفر')}</span></span>
+                        <span>المنطقة: ${escapeHtml(t.donor_governorate || '—')}${t.donor_district ? ` - ${escapeHtml(t.donor_district)}` : ''}</span>
+                        ${t.donor_notes ? `<small class="hint">ملاحظة المتبرع: ${escapeHtml(t.donor_notes)}</small>` : ''}
+                      </div>
+                      <div class="ticket-party-box is-beneficiary">
+                        <strong>🏠 بيانات المستفيد (سري للإدارة فقط)</strong>
+                        <span>الاسم: ${escapeHtml(t.beneficiary_name)}</span>
+                        <span>الجوال: <span dir="ltr">${escapeHtml(t.beneficiary_phone || 'غير متوفر')}</span></span>
+                        <span>المنطقة: ${escapeHtml(t.need_governorate || '—')}${t.need_district ? ` - ${escapeHtml(t.need_district)}` : ''}</span>
+                        ${t.need_location_details ? `<small class="hint">الموقع التفصيلي: ${escapeHtml(t.need_location_details)}</small>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="ticket-wa-actions">
+                      <a href="${escapeHtml(donorWaHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">مراسلة المتبرع (واتساب)</a>
+                      <a href="${escapeHtml(benWaHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">مراسلة المحتاج (واتساب)</a>
+                      <button type="button" class="btn btn-ghost btn-sm" data-open-ticket-share="${escapeHtml(t.id)}">مشاركة بطاقة بيانات مضبوطة الخصوصية</button>
+                    </div>
+
+                    <div class="ticket-controls-row">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="ticket-mode-${escapeHtml(t.id)}">طريقة التسليم</label>
+                        <select id="ticket-mode-${escapeHtml(t.id)}" ${isLocked ? 'disabled' : ''}>
+                          <option value="admin_volunteer" ${t.delivery_mode === 'admin_volunteer' ? 'selected' : ''}>عبر متطوع / فريق تكافل</option>
+                          <option value="neutral_point" ${t.delivery_mode === 'neutral_point' ? 'selected' : ''}>نقطة تسليم محايدة</option>
+                          <option value="direct_consented" ${t.delivery_mode === 'direct_consented' ? 'selected' : ''}>تواصل مباشر بموافقة الطرفين</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="ticket-neutral-${escapeHtml(t.id)}">تفاصيل نقطة التسليم / ملاحظات الإدارة</label>
+                        <div style="display:flex;gap:6px;">
+                          <input type="text" id="ticket-notes-${escapeHtml(t.id)}" value="${escapeHtml(t.admin_notes || t.neutral_point_details || '')}" placeholder="ملاحظة أو نقطة تسليم..." ${isLocked ? 'disabled' : ''} />
+                          ${!isLocked ? `<button type="button" class="btn btn-ghost btn-sm" data-save-ticket-details="${escapeHtml(t.id)}">حفظ</button>` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="ticket-stepper" role="group" aria-label="تحديث حالة التذكرة">
+                      ${stages
+                        .map((st) => {
+                          const isCurrent = t.status === st.key;
+                          return `<button type="button" class="ticket-step-btn ${isCurrent ? 'is-current' : ''} ${st.danger ? 'is-danger' : ''}" data-ticket-stage="${escapeHtml(t.id)}" data-stage-val="${escapeHtml(st.key)}" ${isLocked || isCurrent ? 'disabled' : ''}>${escapeHtml(st.label)}</button>`;
+                        })
+                        .join('')}
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')
+          : '<div class="empty-state">لا توجد تذاكر وساطة مطابقة للتصفية الحالية.</div>';
+      }
+    }
 
     if (historyEl) {
       if (!adminState.linkingReady) {
@@ -3363,122 +3589,196 @@
               `;
             })
             .join('')
-        : '<div class="empty-state">لا توجد عمليات ربط مسجلة بعد.</div>';
+        : '<div class="empty-state">لا توجد عمليات ربط سابقة.</div>';
     }
   }
 
-  function getSelectedLinkingFields() {
-    return {
-      name: Boolean(document.getElementById('link-chk-name')?.checked),
-      phone: Boolean(document.getElementById('link-chk-phone')?.checked),
-      region: Boolean(document.getElementById('link-chk-region')?.checked),
-      location: Boolean(document.getElementById('link-chk-location')?.checked),
-      description: Boolean(document.getElementById('link-chk-description')?.checked)
-    };
-  }
-
-  function buildLinkingCardText() {
-    const needId = document.getElementById('link-need-select')?.value;
-    const donationId = document.getElementById('link-donation-select')?.value;
-    const notes = document.getElementById('link-notes')?.value.trim() || '';
-    const need = (adminState.linking.needs || []).find((n) => n.id === needId);
-    if (!need) return '';
-
-    const fields = getSelectedLinkingFields();
-    const lines = ['🤝 *بطاقة تنسيق وربط إنساني - منصة تكافل*'];
-    lines.push(`📌 *الاحتياج:* ${need.title} (${need.type})`);
-
-    if (donationId) {
-      const don = (adminState.linking.donations || []).find((d) => d.id === donationId);
-      if (don) lines.push(`🎁 *التبرع المرتبط:* ${don.title}`);
-    }
-
-    if (fields.name) {
-      lines.push(`👤 *صاحب الحاجة:* ${need.requester_name || 'غير محدد'}`);
-    }
-    if (fields.phone) {
-      lines.push(`📱 *رقم الجوال:* ${need.requester_phone || 'غير متوفر'}`);
-    }
-    if (fields.region) {
-      lines.push(`📍 *المنطقة:* ${need.governorate}${need.district ? ` - ${need.district}` : ''}`);
-    }
-    if (fields.location && need.location_details) {
-      lines.push(`🗺️ *الموقع التفصيلي:* ${need.location_details}`);
-    }
-    if (fields.description) {
-      const remaining = Math.max(0, Number(need.quantity || 0) - Number(need.fulfilled_quantity || 0));
-      lines.push(`📝 *التفاصيل:* ${need.description || ''}`);
-      lines.push(`🔢 *الكمية المتبقية المطلوبة:* ${remaining} من ${need.quantity}`);
-    }
-    if (notes) {
-      lines.push(`💬 *ملاحظات الإدارة:* ${notes}`);
-    }
-    return lines.join('\n');
-  }
-
-  function updateLinkingPreview() {
-    const previewEl = document.getElementById('link-preview-text');
-    if (!previewEl) return;
-    previewEl.value = buildLinkingCardText();
-  }
-
-  async function handleAdminCreateLink(channel) {
+  async function handleCreateTicketFromMatch(needId, donorId, donationId, qty) {
     if (!ensureCloudClient()) return;
-    if (!isAdmin() && !hasPermission('can_link_donors_needs')) {
-      showToast('غير مصرح لك بتنفيذ عمليات الربط.', 'error');
-      return;
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_create_mediation_ticket', {
+        p_donor_id: donorId,
+        p_need_id: needId,
+        p_donation_id: donationId || null,
+        p_pledged_quantity: Number(qty) || 1,
+        p_delivery_mode: 'admin_volunteer',
+        p_neutral_point_details: '',
+        p_admin_notes: 'تم الإنشاء عبر المطابقة الذكية التلقائية',
+        p_notify_donor: false
+      });
+      if (error) {
+        showToast(`تعذر إنشاء تذكرة الربط: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+      showToast(`تم إنشاء تذكرة الوساطة رقم ${data?.reference_code || ''} بنجاح!`, 'success');
+      await loadAdminCloudData();
+      renderAdminLinking();
+    } catch (err) {
+      console.error('handleCreateTicketFromMatch error:', err);
+      notifyCloudError();
     }
+  }
 
+  async function handleManualCreateTicket() {
+    if (!ensureCloudClient()) return;
     const donorId = document.getElementById('link-donor-select')?.value;
     const needId = document.getElementById('link-need-select')?.value;
     const donationId = document.getElementById('link-donation-select')?.value || null;
+    const qty = Number(document.getElementById('link-pledged-qty')?.value) || 1;
+    const mode = document.getElementById('link-delivery-mode')?.value || 'admin_volunteer';
+    const neutralDetails = document.getElementById('link-neutral-point-input')?.value.trim() || '';
     const notes = document.getElementById('link-notes')?.value.trim() || '';
-    const cardText = buildLinkingCardText();
 
     if (!donorId || !needId) {
       showToast('يرجى اختيار المتبرع وطلب الاحتياج أولًا.', 'error');
       return;
     }
 
-    const fields = getSelectedLinkingFields();
-
     try {
-      const { error } = await window.supabaseClient.rpc('admin_create_donor_need_link', {
+      const { data, error } = await window.supabaseClient.rpc('admin_create_mediation_ticket', {
         p_donor_id: donorId,
         p_need_id: needId,
         p_donation_id: donationId,
+        p_pledged_quantity: Math.max(1, qty),
+        p_delivery_mode: mode,
+        p_neutral_point_details: neutralDetails,
+        p_admin_notes: notes,
+        p_notify_donor: false
+      });
+      if (error) {
+        showToast(`تعذر إنشاء التذكرة: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+      showToast(`تم إنشاء تذكرة الوساطة ${data?.reference_code || ''} بنجاح!`, 'success');
+      const wrap = document.getElementById('manual-ticket-form-wrap');
+      if (wrap) wrap.hidden = true;
+      await loadAdminCloudData();
+      renderAdminLinking();
+    } catch (err) {
+      console.error('handleManualCreateTicket error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function handleUpdateMediationTicket(ticketId, nextStatus = null) {
+    if (!ensureCloudClient()) return;
+    const modeEl = document.getElementById(`ticket-mode-${ticketId}`);
+    const notesEl = document.getElementById(`ticket-notes-${ticketId}`);
+    const mode = modeEl ? modeEl.value : null;
+    const notes = notesEl ? notesEl.value.trim() : null;
+
+    if (nextStatus === 'delivered') {
+      const ok = window.confirm('هل تم تسليم هذه المساعدة بنجاح؟ سيتم تحديث شريط التقدم للاحتياج تلقائيًا وإرسال إشعارات الشكر والتأكيد.');
+      if (!ok) return;
+    }
+
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_update_mediation_ticket', {
+        p_ticket_id: ticketId,
+        p_status: nextStatus,
+        p_delivery_mode: mode,
+        p_neutral_point_details: mode === 'neutral_point' ? notes : null,
+        p_admin_notes: notes
+      });
+      if (error) {
+        showToast(`تعذر تحديث التذكرة: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+      if (nextStatus === 'delivered') {
+        showToast(`تم اعتماد تسليم التذكرة ${data?.reference_code || ''} وتحديث تقدم الاحتياج تلقائيًا!`, 'success');
+        await loadCloudState(true);
+      } else {
+        showToast('تم تحديث بيانات التذكرة بنجاح.', 'success');
+        await loadAdminCloudData();
+        renderAdminLinking();
+      }
+    } catch (err) {
+      console.error('handleUpdateMediationTicket error:', err);
+      notifyCloudError();
+    }
+  }
+
+  function buildTicketShareText(ticket) {
+    if (!ticket) return '';
+    const showName = Boolean(document.getElementById('ticket-chk-name')?.checked);
+    const showPhone = Boolean(document.getElementById('ticket-chk-phone')?.checked);
+    const showRegion = Boolean(document.getElementById('ticket-chk-region')?.checked);
+    const showLocation = Boolean(document.getElementById('ticket-chk-location')?.checked);
+    const showDesc = Boolean(document.getElementById('ticket-chk-description')?.checked);
+
+    const lines = [`🤝 *بطاقة تنسيق ووساطة (${ticket.reference_code}) - منصة تكافل*`];
+    lines.push(`📌 *الاحتياج:* ${ticket.need_title} (${ticket.need_type})`);
+    lines.push(`🔢 *الكمية المخصصة:* ${ticket.pledged_quantity}`);
+    lines.push(`🚚 *طريقة التسليم:* ${DELIVERY_MODE_LABELS[ticket.delivery_mode] || ticket.delivery_mode}`);
+
+    if (showName) lines.push(`👤 *المستفيد:* ${ticket.beneficiary_name}`);
+    if (showPhone) lines.push(`📱 *جوال المستفيد:* ${ticket.beneficiary_phone || 'غير متوفر'}`);
+    if (showRegion) lines.push(`📍 *المنطقة:* ${ticket.need_governorate}${ticket.need_district ? ` - ${ticket.need_district}` : ''}`);
+    if (showLocation && ticket.need_location_details) lines.push(`🗺️ *الموقع التفصيلي:* ${ticket.need_location_details}`);
+    if (showDesc && ticket.need_description) lines.push(`📝 *التفاصيل:* ${ticket.need_description}`);
+    if (!showName && !showPhone && !showLocation) {
+      lines.push('🔒 *ملاحظة:* بيانات المستفيد محفوظة لدى إدارة تكافل ويتم التنسيق عبر الوسيط.');
+    }
+    return lines.join('\n');
+  }
+
+  function refreshTicketSharePreview() {
+    const ticketId = document.getElementById('ticket-share-id')?.value;
+    const ticket = (adminState.mediationTickets || []).find((t) => t.id === ticketId);
+    const previewEl = document.getElementById('ticket-share-preview');
+    if (previewEl) previewEl.value = buildTicketShareText(ticket);
+  }
+
+  function openTicketShareModal(ticketId) {
+    const ticket = (adminState.mediationTickets || []).find((t) => t.id === ticketId);
+    if (!ticket) return;
+    const modal = document.getElementById('ticket-share-modal');
+    if (!modal) return;
+    document.getElementById('ticket-share-id').value = ticket.id;
+    const sub = document.getElementById('ticket-share-subtitle');
+    if (sub) sub.textContent = `التذكرة ${ticket.reference_code} — المتبرع: ${ticket.donor_name}`;
+    refreshTicketSharePreview();
+    modal.hidden = false;
+  }
+
+  async function sendTicketShareCard(channel) {
+    if (!ensureCloudClient()) return;
+    const ticketId = document.getElementById('ticket-share-id')?.value;
+    const ticket = (adminState.mediationTickets || []).find((t) => t.id === ticketId);
+    if (!ticket) return;
+    const cardText = buildTicketShareText(ticket);
+    const fields = {
+      name: Boolean(document.getElementById('ticket-chk-name')?.checked),
+      phone: Boolean(document.getElementById('ticket-chk-phone')?.checked),
+      region: Boolean(document.getElementById('ticket-chk-region')?.checked),
+      location: Boolean(document.getElementById('ticket-chk-location')?.checked),
+      description: Boolean(document.getElementById('ticket-chk-description')?.checked)
+    };
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_send_ticket_data_card', {
+        p_ticket_id: ticketId,
         p_shared_fields: fields,
         p_formatted_card: cardText,
-        p_delivery_channel: channel,
-        p_notes: notes
+        p_channel: channel
       });
-
       if (error) {
-        showToast(`تعذر تسجيل عملية الربط: ${error.message}`, 'error');
+        showToast(`تعذر إرسال البطاقة: ${formatCloudError(error)}`, 'error');
         return;
       }
 
       if (channel === 'copy') {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(cardText);
-        }
-        showToast('تم نسخ بطاقة البيانات المنسقة وتسجيل الربط بنجاح.', 'success');
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(cardText);
+        showToast('تم نسخ بطاقة التنسيق بنجاح.', 'success');
       } else if (channel === 'whatsapp') {
-        const donor = (adminState.linking.donors || []).find((d) => d.id === donorId);
-        const rawPhone = (donor?.phone || '').replace(/[^\d]/g, '');
-        const waUrl = rawPhone
-          ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(cardText)}`
-          : `https://wa.me/?text=${encodeURIComponent(cardText)}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
-        showToast('تم تسجيل الربط وفتح واتساب لإرسال البطاقة.', 'success');
+        window.open(buildWhatsAppHref(ticket.donor_phone, cardText), '_blank', 'noopener,noreferrer');
+        showToast('تم فتح واتساب لإرسال البطاقة للمتبرع.', 'success');
       } else {
-        showToast('تم ربط المتبرع وإرسال بطاقة البيانات كإشعار داخل التطبيق!', 'success');
+        showToast('تم إرسال بطاقة التنسيق كإشعار للمتبرع داخل التطبيق!', 'success');
       }
-
-      await loadAdminCloudData();
-      renderAdminLinking();
+      document.getElementById('ticket-share-modal').hidden = true;
     } catch (err) {
-      console.error('handleAdminCreateLink error:', err);
+      console.error('sendTicketShareCard error:', err);
       notifyCloudError();
     }
   }
@@ -3762,6 +4062,84 @@
     }
   }
 
+  // فتح نافذة تعهد المتبرع بتلبية احتياج ("سألبّي هذه الحاجة")
+  function openPledgeModal(needId) {
+    if (!requireAuth('يرجى تسجيل الدخول أولًا لتلبية الاحتياج.')) return;
+    const need = state.needs.find((n) => n.id === needId);
+    if (!need) return;
+
+    const totalQty = Math.max(1, Number(need.quantity) || 1);
+    const fulfilledQty = Math.min(totalQty, Math.max(0, Number(need.fulfilledQuantity) || 0));
+    const remaining = Math.max(0, totalQty - fulfilledQty);
+    if (remaining <= 0 || need.status === 'اكتملت الحاجة') {
+      showToast('اكتملت هذه الحاجة بحمد الله بالفعل.', 'success');
+      return;
+    }
+
+    const modal = document.getElementById('pledge-modal');
+    if (!modal) return;
+
+    document.getElementById('pledge-need-id').value = need.id;
+    document.getElementById('pledge-need-summary').textContent = `${need.title || need.type} — ${need.governorate} (${need.district})`;
+    const qtyInput = document.getElementById('pledge-quantity');
+    qtyInput.max = String(remaining);
+    qtyInput.value = String(remaining === 1 ? 1 : Math.min(1, remaining));
+    document.getElementById('pledge-remaining-hint').textContent = `المتبقي المطلوب تغطيته: ${remaining} من أصل ${totalQty}`;
+    document.getElementById('pledge-delivery-mode').value = 'admin_volunteer';
+    document.getElementById('pledge-notes').value = '';
+    modal.hidden = false;
+  }
+
+  function closePledgeModal() {
+    const modal = document.getElementById('pledge-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  async function handlePledgeSubmit(e) {
+    e.preventDefault();
+    if (!requireAuth('يرجى تسجيل الدخول أولًا لتلبية الاحتياج.')) return;
+    if (!ensureCloudClient()) return;
+
+    const needId = document.getElementById('pledge-need-id').value;
+    const need = state.needs.find((n) => n.id === needId);
+    if (!need) return;
+
+    const remaining = Math.max(0, Number(need.quantity) - Number(need.fulfilledQuantity || 0));
+    const qty = Number(document.getElementById('pledge-quantity').value);
+    const deliveryMode = document.getElementById('pledge-delivery-mode').value || 'admin_volunteer';
+    const notes = document.getElementById('pledge-notes').value.trim();
+
+    if (!Number.isFinite(qty) || qty < 1 || qty > remaining) {
+      showToast(`يرجى إدخال كمية صحيحة بين 1 و ${remaining}.`, 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('pledge-submit-btn');
+    await withButtonLoading(submitBtn, async () => {
+      try {
+        const { data, error } = await window.supabaseClient.rpc('pledge_to_need', {
+          p_need_id: needId,
+          p_quantity: qty,
+          p_delivery_mode: deliveryMode,
+          p_notes: notes
+        });
+        if (error) {
+          showToast(`تعذر تسجيل التعهد: ${formatCloudError(error)}`, 'error');
+          return;
+        }
+        closePledgeModal();
+        showToast(
+          `تم استلام تعهدك بنجاح (تذكرة رقم ${data?.reference_code || ''})! ستتولى الإدارة التنسيق معك قريبًا.`,
+          'success'
+        );
+        await loadCloudState(true);
+      } catch (err) {
+        console.error('handlePledgeSubmit error:', err);
+        notifyCloudError();
+      }
+    });
+  }
+
   // المساهمة الجزئية في إكمال الاحتياج (تُرسل كطلب معلّق للمدير والمصرح لهم)
   async function contributeToNeed(needId) {
     if (!requireAuth('يرجى تسجيل الدخول أولًا للمساهمة في إكمال الاحتياج.')) return;
@@ -3907,10 +4285,18 @@
           if (customDeliveryWrap) customDeliveryWrap.classList.add('is-highlighted');
         }
         document.getElementById('donation-expiry').value = item.expiryDate;
+        const urgentChk = document.getElementById('donation-is-urgent');
+        const urgentGroup = document.getElementById('donation-urgent-hours-group');
+        if (urgentChk) urgentChk.checked = Boolean(item.isUrgent);
+        if (urgentGroup) urgentGroup.hidden = !item.isUrgent;
         document.getElementById('donation-submit-btn').textContent = 'حفظ التعديلات';
       }
     } else {
       document.getElementById('donation-expiry').value = getFutureDate(14);
+      const urgentChk = document.getElementById('donation-is-urgent');
+      const urgentGroup = document.getElementById('donation-urgent-hours-group');
+      if (urgentChk) urgentChk.checked = false;
+      if (urgentGroup) urgentGroup.hidden = true;
       populateDistricts('', distSelect, false);
       document.getElementById('donation-location-details').value = '';
       document.getElementById('donation-submit-btn').textContent = 'نشر التبرع';
@@ -3993,6 +4379,9 @@
     }
     const deliveryMethod = customDelivery || selectDelivery;
     const expiryDate = document.getElementById('donation-expiry').value;
+    const isUrgent = Boolean(document.getElementById('donation-is-urgent')?.checked);
+    const urgentHours = Math.max(1, Number(document.getElementById('donation-urgent-hours')?.value) || 4);
+    const expiresAt = isUrgent ? new Date(Date.now() + urgentHours * 3600 * 1000).toISOString() : null;
 
     if (!title || !type || !description || !governorate || !district || !locationDetails || !expiryDate || quantity < 1) {
       showToast('يرجى تعبئة جميع الحقول المطلوبة بما فيها وصف الموقع التفصيلي.', 'error');
@@ -4039,7 +4428,9 @@
             district,
             location_details: locationDetails,
             delivery_method: deliveryMethod,
-            expiry_date: expiryDate
+            expiry_date: expiryDate,
+            is_urgent: isUrgent,
+            expires_at: expiresAt
           };
           if (imageData) updatePayload.image_url = imageData;
           else if (existing && existing.image) updatePayload.image_url = existing.image;
@@ -4068,6 +4459,8 @@
               location_details: locationDetails,
               delivery_method: deliveryMethod,
               expiry_date: expiryDate,
+              is_urgent: isUrgent,
+              expires_at: expiresAt,
               image_url: imageData
             })
             .select(PUBLIC_DONATION_COLUMNS)
@@ -4323,6 +4716,47 @@
       const contribBtn = e.target.closest('[data-contribute-need]');
       if (contribBtn) {
         await withButtonLoading(contribBtn, () => contributeToNeed(contribBtn.dataset.contributeNeed));
+        return;
+      }
+
+      const pledgeBtn = e.target.closest('[data-open-pledge]');
+      if (pledgeBtn) {
+        openPledgeModal(pledgeBtn.dataset.openPledge);
+        return;
+      }
+
+      const matchTicketBtn = e.target.closest('[data-create-match-ticket]');
+      if (matchTicketBtn) {
+        await withButtonLoading(matchTicketBtn, () =>
+          handleCreateTicketFromMatch(
+            matchTicketBtn.dataset.createMatchTicket,
+            matchTicketBtn.dataset.matchDonor,
+            matchTicketBtn.dataset.matchDonation,
+            matchTicketBtn.dataset.matchQty
+          )
+        );
+        return;
+      }
+
+      const ticketStageBtn = e.target.closest('[data-ticket-stage]');
+      if (ticketStageBtn) {
+        await withButtonLoading(ticketStageBtn, () =>
+          handleUpdateMediationTicket(ticketStageBtn.dataset.ticketStage, ticketStageBtn.dataset.stageVal)
+        );
+        return;
+      }
+
+      const saveTicketBtn = e.target.closest('[data-save-ticket-details]');
+      if (saveTicketBtn) {
+        await withButtonLoading(saveTicketBtn, () =>
+          handleUpdateMediationTicket(saveTicketBtn.dataset.saveTicketDetails, null)
+        );
+        return;
+      }
+
+      const shareTicketBtn = e.target.closest('[data-open-ticket-share]');
+      if (shareTicketBtn) {
+        openTicketShareModal(shareTicketBtn.dataset.openTicketShare);
         return;
       }
 
@@ -4737,54 +5171,120 @@
       adminMemberGov.addEventListener('change', (e) => populateDistricts(e.target.value, adminMemberDist, false));
     }
 
-    ['link-donor-select', 'link-donation-select', 'link-need-select', 'link-chk-name', 'link-chk-phone', 'link-chk-region', 'link-chk-location', 'link-chk-description'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener('change', () => {
-          if (id === 'link-donor-select') {
-            renderAdminLinking();
-          } else {
-            updateLinkingPreview();
-          }
-        });
-      }
-    });
-    const linkNotesEl = document.getElementById('link-notes');
-    if (linkNotesEl) linkNotesEl.addEventListener('input', updateLinkingPreview);
+    const refreshMatchesBtn = document.getElementById('refresh-smart-matches-btn');
+    if (refreshMatchesBtn) {
+      refreshMatchesBtn.addEventListener('click', () =>
+        withButtonLoading(refreshMatchesBtn, async () => {
+          await loadAdminCloudData();
+          renderAdminLinking();
+          showToast('تم تحديث المطابقات الذكية.', 'success');
+        })
+      );
+    }
 
-    const linkPresetFull = document.getElementById('link-preset-full');
-    if (linkPresetFull) {
-      linkPresetFull.addEventListener('click', () => {
-        ['link-chk-name', 'link-chk-phone', 'link-chk-region', 'link-chk-location', 'link-chk-description'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.checked = true;
-        });
-        updateLinkingPreview();
+    const toggleManualTicketBtn = document.getElementById('toggle-manual-ticket-btn');
+    const manualTicketWrap = document.getElementById('manual-ticket-form-wrap');
+    const cancelManualTicketBtn = document.getElementById('cancel-manual-ticket-btn');
+    if (toggleManualTicketBtn && manualTicketWrap) {
+      toggleManualTicketBtn.addEventListener('click', () => {
+        manualTicketWrap.hidden = !manualTicketWrap.hidden;
+      });
+    }
+    if (cancelManualTicketBtn && manualTicketWrap) {
+      cancelManualTicketBtn.addEventListener('click', () => {
+        manualTicketWrap.hidden = true;
       });
     }
 
-    const linkPresetPartial = document.getElementById('link-preset-partial');
-    if (linkPresetPartial) {
-      linkPresetPartial.addEventListener('click', () => {
-        const setChk = (id, val) => {
+    const manualCreateTicketBtn = document.getElementById('manual-create-ticket-btn');
+    if (manualCreateTicketBtn) {
+      manualCreateTicketBtn.addEventListener('click', () =>
+        withButtonLoading(manualCreateTicketBtn, handleManualCreateTicket)
+      );
+    }
+
+    const linkDonorSel = document.getElementById('link-donor-select');
+    if (linkDonorSel) {
+      linkDonorSel.addEventListener('change', renderAdminLinking);
+    }
+
+    const linkDeliveryModeSel = document.getElementById('link-delivery-mode');
+    const linkNeutralGroup = document.getElementById('link-neutral-point-group');
+    if (linkDeliveryModeSel && linkNeutralGroup) {
+      linkDeliveryModeSel.addEventListener('change', () => {
+        linkNeutralGroup.hidden = linkDeliveryModeSel.value !== 'neutral_point';
+      });
+    }
+
+    const ticketsSearchInput = document.getElementById('admin-tickets-search');
+    if (ticketsSearchInput) {
+      ticketsSearchInput.addEventListener('input', (e) => {
+        adminState.filters.ticketsSearch = e.target.value;
+        renderAdminLinking();
+      });
+    }
+    const ticketsStatusSel = document.getElementById('admin-tickets-status-filter');
+    if (ticketsStatusSel) {
+      ticketsStatusSel.addEventListener('change', (e) => {
+        adminState.filters.ticketsStatus = e.target.value;
+        renderAdminLinking();
+      });
+    }
+
+    // نافذة تعهد المتبرع ("سألبّي هذه الحاجة")
+    const pledgeModal = document.getElementById('pledge-modal');
+    const pledgeForm = document.getElementById('pledge-form');
+    if (pledgeModal) {
+      document.getElementById('close-pledge-modal')?.addEventListener('click', closePledgeModal);
+      document.getElementById('cancel-pledge-btn')?.addEventListener('click', closePledgeModal);
+      pledgeModal.addEventListener('click', (e) => {
+        if (e.target === pledgeModal) closePledgeModal();
+      });
+    }
+    if (pledgeForm) {
+      pledgeForm.addEventListener('submit', handlePledgeSubmit);
+    }
+
+    // نافذة مشاركة بطاقة التذكرة مضبوطة الخصوصية
+    const ticketShareModal = document.getElementById('ticket-share-modal');
+    if (ticketShareModal) {
+      document.getElementById('close-ticket-share-modal')?.addEventListener('click', () => {
+        ticketShareModal.hidden = true;
+      });
+      ticketShareModal.addEventListener('click', (e) => {
+        if (e.target === ticketShareModal) ticketShareModal.hidden = true;
+      });
+      ['ticket-chk-name', 'ticket-chk-phone', 'ticket-chk-region', 'ticket-chk-location', 'ticket-chk-description'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', refreshTicketSharePreview);
+      });
+      const setTicketPreset = (n, p, r, l, d) => {
+        const setChk = (id, v) => {
           const el = document.getElementById(id);
-          if (el) el.checked = val;
+          if (el) el.checked = v;
         };
-        setChk('link-chk-name', true);
-        setChk('link-chk-region', true);
-        setChk('link-chk-phone', false);
-        setChk('link-chk-location', false);
-        setChk('link-chk-description', false);
-        updateLinkingPreview();
-      });
+        setChk('ticket-chk-name', n);
+        setChk('ticket-chk-phone', p);
+        setChk('ticket-chk-region', r);
+        setChk('ticket-chk-location', l);
+        setChk('ticket-chk-description', d);
+        refreshTicketSharePreview();
+      };
+      document.getElementById('ticket-share-preset-full')?.addEventListener('click', () => setTicketPreset(true, true, true, true, true));
+      document.getElementById('ticket-share-preset-partial')?.addEventListener('click', () => setTicketPreset(true, false, true, false, true));
+      document.getElementById('ticket-share-preset-hidden')?.addEventListener('click', () => setTicketPreset(false, false, true, false, true));
+      document.getElementById('ticket-share-inapp-btn')?.addEventListener('click', () => sendTicketShareCard('in_app'));
+      document.getElementById('ticket-share-copy-btn')?.addEventListener('click', () => sendTicketShareCard('copy'));
+      document.getElementById('ticket-share-wa-btn')?.addEventListener('click', () => sendTicketShareCard('whatsapp'));
     }
 
-    const linkInAppBtn = document.getElementById('link-send-inapp-btn');
-    if (linkInAppBtn) linkInAppBtn.addEventListener('click', () => withButtonLoading(linkInAppBtn, () => handleAdminCreateLink('in_app')));
-    const linkCopyBtn = document.getElementById('link-copy-card-btn');
-    if (linkCopyBtn) linkCopyBtn.addEventListener('click', () => withButtonLoading(linkCopyBtn, () => handleAdminCreateLink('copy')));
-    const linkWaBtn = document.getElementById('link-whatsapp-btn');
-    if (linkWaBtn) linkWaBtn.addEventListener('click', () => withButtonLoading(linkWaBtn, () => handleAdminCreateLink('whatsapp')));
+    // خيار الفائض العاجل في نموذج إضافة التبرع
+    const urgentChk = document.getElementById('donation-is-urgent');
+    const urgentHoursGroup = document.getElementById('donation-urgent-hours-group');
+    if (urgentChk && urgentHoursGroup) {
+      urgentChk.addEventListener('change', () => {
+        urgentHoursGroup.hidden = !urgentChk.checked;
+      });
+    }
 
     // تغيير حالة الطلب أو دور المستخدم من لوحة الإدارة
     document.body.addEventListener('change', async (e) => {
@@ -5031,7 +5531,7 @@
     // إغلاق النوافذ المنبثقة بزر Escape ودعم زر الرجوع في المتصفح
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      ['quick-add-modal', 'detail-modal', 'report-modal'].forEach((id) => {
+      ['quick-add-modal', 'detail-modal', 'report-modal', 'pledge-modal', 'ticket-share-modal'].forEach((id) => {
         const el = document.getElementById(id);
         if (el && !el.hidden) el.hidden = true;
       });
@@ -6275,6 +6775,23 @@
       });
     }
   }
+
+  // تحديث مؤقتات الفائض العاجل كل 30 ثانية
+  setInterval(() => {
+    let anyExpiredNow = false;
+    document.querySelectorAll('[data-urgent-expires]').forEach((el) => {
+      const rem = formatUrgentRemaining(el.dataset.urgentExpires);
+      if (!rem) {
+        anyExpiredNow = true;
+      } else {
+        el.textContent = `عاجل • متبقي ${rem} ساعة`;
+      }
+    });
+    if (anyExpiredNow) {
+      renderHome();
+      renderDonationsPage();
+    }
+  }, 30000);
 
   // التهيئة الأولية
   initNativeStatusBar();
