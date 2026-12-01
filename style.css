@@ -3924,10 +3924,10 @@ textarea {
   display: none;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 10px 14px;
   background: #FFFFFF;
-  border-radius: 22px;
+  border-radius: 18px;
   border: 1px solid rgba(27, 107, 80, 0.12);
   box-shadow: 0 12px 32px rgba(15, 31, 26, 0.14);
   direction: rtl;
@@ -3941,15 +3941,15 @@ textarea {
 
 .app-install-dismiss {
   position: absolute;
-  top: -10px;
-  left: -10px;
-  width: 28px;
-  height: 28px;
+  top: -8px;
+  left: -8px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid #E2E8F0;
   background: #FFFFFF;
   color: #718096;
-  font-size: 1.05rem;
+  font-size: 0.85rem;
   font-weight: 700;
   line-height: 1;
   display: inline-flex;
@@ -3969,15 +3969,15 @@ textarea {
 .app-install-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 
 .app-install-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
   border: 1px solid #E2E8F0;
   object-fit: cover;
   flex-shrink: 0;
@@ -3992,13 +3992,13 @@ textarea {
 .app-install-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .app-install-title {
-  font-size: 1.02rem;
+  font-size: 0.95rem;
   font-weight: 900;
   color: #1A202C;
   line-height: 1.2;
@@ -4007,35 +4007,35 @@ textarea {
 .app-install-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #E8F5E9;
   color: #1B6B50;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .app-install-subtitle {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: #718096;
-  line-height: 1.45;
+  line-height: 1.35;
 }
 
 .app-install-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 10px 16px;
+  gap: 6px;
+  padding: 8px 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: 12px;
   background: #1B6B50;
   color: #FFFFFF;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -4058,23 +4058,26 @@ textarea {
   #takafol-app-install-banner {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
-    padding: 13px 14px;
+    gap: 8px;
+    padding: 10px 12px;
   }
 
   .app-install-cta {
     width: 100%;
-    padding: 10px 14px;
+    padding: 8px 14px;
   }
 }
 
 @media (min-width: 641px) {
   #takafol-app-install-banner {
-    right: 24px;
+    right: 20px;
     left: auto;
-    bottom: 24px;
+    bottom: 20px;
     transform: none;
-    max-width: 460px;
+    max-width: 390px;
     width: auto;
+    padding: 10px 14px;
+    border-radius: 18px;
+    gap: 10px;
   }
 }
