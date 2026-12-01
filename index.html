@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261213" />
+  <link rel="stylesheet" href="./style.css?v=20261214" />
 </head>
 <body>
   <!-- شريط علوي ثابت -->
@@ -1281,9 +1281,22 @@
 
         <!-- لوحة الإشعارات -->
         <div id="comm-panel-notifications" class="comm-panel" hidden>
-          <div class="admin-section-head" style="margin-bottom:12px;">
-            <h2>التنبيهات الواردة</h2>
-            <button type="button" class="btn btn-ghost btn-sm" id="mark-all-notifications-read-btn">تحديد الكل كمقروء</button>
+          <div class="notif-toolbar">
+            <div class="notif-toolbar-head">
+              <h2>التنبيهات الواردة</h2>
+              <div class="notif-bulk-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="mark-all-notifications-read-btn">تحديد الكل كمقروء</button>
+                <button type="button" class="btn btn-danger btn-sm" id="delete-read-notifications-btn">حذف المقروءة</button>
+              </div>
+            </div>
+            <div class="notif-filter-chips" id="notif-filter-chips" role="tablist" aria-label="تصفية الإشعارات">
+              <button type="button" class="chip active" data-notif-filter="all">الكل</button>
+              <button type="button" class="chip" data-notif-filter="unread">غير مقروء <span id="notif-filter-unread-count" class="tab-count" hidden>0</span></button>
+              <button type="button" class="chip" data-notif-filter="mediation">تذاكر وساطة</button>
+              <button type="button" class="chip" data-notif-filter="urgent">فائض عاجل</button>
+              <button type="button" class="chip" data-notif-filter="contact">تواصل واستعادة</button>
+              <button type="button" class="chip" data-notif-filter="other">مساهمات وتنبيهات</button>
+            </div>
           </div>
           <div id="notifications-list" class="notif-list"></div>
         </div>
@@ -1632,6 +1645,6 @@
   <script src="./config.js"></script>
   <script src="./supabase-client.js"></script>
   <script src="./yemen-locations.js"></script>
-  <script src="./script.js?v=20261213"></script>
+  <script src="./script.js?v=20261214"></script>
 </body>
 </html>

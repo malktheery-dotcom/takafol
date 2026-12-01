@@ -691,6 +691,7 @@
 
   const commState = {
     activeTab: 'conversations',
+    notifFilter: 'all',
     notifications: [],
     conversations: [],
     activeConversationId: null,
@@ -845,6 +846,93 @@
     await loadCommunicationsCloudData();
     renderCommunications();
     updateAuthHeaderAndGuards();
+  }
+
+  async function autoMarkNotifRead(notifId) {
+    if (!notifId || !window.supabaseClient || !authState.user) return;
+    const target = commState.notifications.find((item) => item.id === notifId);
+    if (!target || target.is_read) return;
+    target.is_read = true;
+    await window.supabaseClient.rpc('mark_notifications_read', {
+      p_notification_ids: [notifId]
+    });
+    updateAuthHeaderAndGuards();
+  }
+
+  async function deleteNotification(notifId) {
+    if (!requireAuth() || !ensureCloudClient() || !notifId) return;
+    try {
+      const { error } = await window.supabaseClient.rpc('delete_notification', {
+        p_notification_id: notifId
+      });
+      if (error) {
+        showToast(`تعذر حذف الإشعار: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+      commState.notifications = commState.notifications.filter((n) => n.id !== notifId);
+      renderCommunications();
+      updateAuthHeaderAndGuards();
+      showToast('تم حذف الإشعار.', 'success');
+    } catch (err) {
+      console.error('deleteNotification error:', err);
+      notifyCloudError();
+    }
+  }
+
+  async function deleteReadNotifications() {
+    if (!requireAuth() || !ensureCloudClient()) return;
+    const readCount = commState.notifications.filter((n) => n.is_read).length;
+    if (readCount === 0) {
+      showToast('لا توجد إشعارات مقروءة لحذفها.', 'error');
+      return;
+    }
+    if (!window.confirm(`هل أنت متأكد من حذف جميع الإشعارات المقروءة (${readCount})؟`)) return;
+    try {
+      const { data, error } = await window.supabaseClient.rpc('delete_read_notifications');
+      if (error) {
+        showToast(`تعذر حذف الإشعارات المقروءة: ${formatCloudError(error)}`, 'error');
+        return;
+      }
+      commState.notifications = commState.notifications.filter((n) => !n.is_read);
+      renderCommunications();
+      updateAuthHeaderAndGuards();
+      showToast(`تم حذف ${Number(data ?? readCount)} إشعار مقروء.`, 'success');
+    } catch (err) {
+      console.error('deleteReadNotifications error:', err);
+      notifyCloudError();
+    }
+  }
+
+  function jumpToAdminTicket(ticketId) {
+    if (!isAdmin() && !hasPermission('can_link_donors_needs')) return;
+    adminState.activeTab = 'linking';
+    navigateTo('admin', { skipCloudRefresh: true });
+    setTimeout(() => {
+      const el = document.querySelector(`.ticket-card[data-ticket-id="${ticketId}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('is-highlighted');
+        setTimeout(() => el.classList.remove('is-highlighted'), 2600);
+      }
+    }, 120);
+  }
+
+  function jumpToUrgentMatching(donationId) {
+    if (!isAdmin() && !hasPermission('can_link_donors_needs')) return;
+    adminState.activeTab = 'linking';
+    navigateTo('admin', { skipCloudRefresh: true });
+    setTimeout(() => {
+      const smartPanel = document.getElementById('admin-smart-matches-list');
+      if (smartPanel) {
+        smartPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (donationId) {
+        const donSel = document.getElementById('link-donation-select');
+        if (donSel && Array.from(donSel.options).some((o) => o.value === donationId)) {
+          donSel.value = donationId;
+        }
+      }
+    }, 120);
   }
 
   let realtimeRefreshTimer = null;
@@ -2338,10 +2426,35 @@
       }
     }
 
+    const unreadFilterCountEl = document.getElementById('notif-filter-unread-count');
+    if (unreadFilterCountEl) {
+      unreadFilterCountEl.textContent = String(unreadNotifs);
+      unreadFilterCountEl.hidden = unreadNotifs === 0;
+    }
+    document.querySelectorAll('[data-notif-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.notifFilter === commState.notifFilter);
+    });
+
+    const getNotifCategory = (n) => {
+      if (['mediation_ticket_new', 'donor_need_link', 'mediation_delivered_donor', 'mediation_delivered_beneficiary'].includes(n.type)) {
+        return 'mediation';
+      }
+      if (n.type === 'urgent_surplus') return 'urgent';
+      if (n.type === 'contact_message') return 'contact';
+      return 'other';
+    };
+
+    const filteredNotifications = commState.notifications.filter((n) => {
+      if (commState.notifFilter === 'unread') return !n.is_read;
+      if (commState.notifFilter === 'all') return true;
+      return getNotifCategory(n) === commState.notifFilter;
+    });
+
+    const canMediate = isAdmin() || hasPermission('can_link_donors_needs');
     const notifListEl = document.getElementById('notifications-list');
     if (notifListEl) {
-      notifListEl.innerHTML = commState.notifications.length
-        ? commState.notifications
+      notifListEl.innerHTML = filteredNotifications.length
+        ? filteredNotifications
             .map((n) => {
               const timeStr = n.created_at ? String(n.created_at).replace('T', ' ').slice(0, 16) : '';
               const convId = n.related_type === 'conversation' ? n.related_id : n.metadata?.conversation_id;
@@ -2356,7 +2469,122 @@
               const needInfo = meta.need || {};
 
               let extraHtml = '';
-              if (isContribApproval) {
+              if (n.type === 'mediation_ticket_new' && canMediate) {
+                const ticketId = meta.ticket_id || n.related_id || '';
+                const ticket = (adminState.mediationTickets || []).find((t) => t.id === ticketId) || null;
+                if (ticket) {
+                  const modeLabel = DELIVERY_MODE_LABELS[ticket.delivery_mode] || ticket.delivery_mode;
+                  const donorWaText =
+                    `السلام عليكم أخي الكريم *${ticket.donor_name}*، معكم إدارة *منصة تكافل*.\n` +
+                    `بخصوص تذكرة التنسيق رقم *${ticket.reference_code}*:\n` +
+                    `• الاحتياج: ${ticket.need_title}\n` +
+                    `• الكمية المتعهد بها: ${ticket.pledged_quantity}\n` +
+                    `• طريقة التسليم: ${modeLabel}\n` +
+                    `\nنرجو تأكيد جاهزيتكم لإتمام التنسيق. جزاكم الله خيرًا!`;
+                  const benWaText =
+                    `السلام عليكم *${ticket.beneficiary_name}*، معكم إدارة *منصة تكافل*.\n` +
+                    `نبشركم بتوفر مساعدة لطلبكم (*${ticket.need_title}*) بكمية (${ticket.pledged_quantity}) ضمن التذكرة رقم *${ticket.reference_code}*.\n` +
+                    `• طريقة التسليم المقترحة: ${modeLabel}\n` +
+                    `\nيرجى تأكيد التواجد والموعد المناسب للاستلام بكرامة وأمان.`;
+                  const isLocked = ticket.status === 'delivered';
+                  const stages = [
+                    { key: 'coordinating', label: 'جاري التنسيق' },
+                    { key: 'in_transit', label: 'في طريق التسليم' },
+                    { key: 'delivered', label: 'تم التسليم بنجاح' },
+                    { key: 'cancelled', label: 'ملغي', danger: true }
+                  ];
+                  extraHtml = `
+                    <div class="notif-action-panel">
+                      <div class="notif-action-panel-head">
+                        <div class="ticket-title-row">
+                          <span class="ticket-ref-code">${escapeHtml(ticket.reference_code)}</span>
+                          <strong>${escapeHtml(ticket.need_title)}</strong>
+                          <span class="badge badge-neutral">الكمية: ${Number(ticket.pledged_quantity)}</span>
+                        </div>
+                        <span class="ticket-status-pill status-${escapeHtml(ticket.status)}">${escapeHtml(TICKET_STATUS_LABELS[ticket.status] || ticket.status)}</span>
+                      </div>
+                      <div class="ticket-parties-grid">
+                        <div class="ticket-party-box">
+                          <strong>👤 المتبرع</strong>
+                          <span>${escapeHtml(ticket.donor_name)}</span>
+                          <span dir="ltr">${escapeHtml(ticket.donor_phone || 'بدون رقم')}</span>
+                          <span>${escapeHtml(ticket.donor_governorate || '—')}${ticket.donor_district ? ` - ${escapeHtml(ticket.donor_district)}` : ''}</span>
+                        </div>
+                        <div class="ticket-party-box is-beneficiary">
+                          <strong>🏠 المستفيد (سري للإدارة)</strong>
+                          <span>${escapeHtml(ticket.beneficiary_name)}</span>
+                          <span dir="ltr">${escapeHtml(ticket.beneficiary_phone || 'بدون رقم')}</span>
+                          <span>${escapeHtml(ticket.need_governorate || '—')}${ticket.need_district ? ` - ${escapeHtml(ticket.need_district)}` : ''}</span>
+                          ${ticket.need_location_details ? `<small class="hint">الموقع: ${escapeHtml(ticket.need_location_details)}</small>` : ''}
+                        </div>
+                      </div>
+                      <div class="notif-inline-actions">
+                        <a href="${escapeHtml(buildWhatsAppHref(ticket.donor_phone, donorWaText))}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" data-auto-read-notif="${escapeHtml(n.id)}">مراسلة المتبرع (واتساب)</a>
+                        <a href="${escapeHtml(buildWhatsAppHref(ticket.beneficiary_phone, benWaText))}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" data-auto-read-notif="${escapeHtml(n.id)}">مراسلة المحتاج (واتساب)</a>
+                        <button type="button" class="btn btn-ghost btn-sm" data-jump-ticket="${escapeHtml(ticket.id)}" data-auto-read-notif="${escapeHtml(n.id)}">فتح في غرفة العمليات</button>
+                      </div>
+                      <div class="ticket-stepper">
+                        ${stages
+                          .map((st) => {
+                            const isCurrent = ticket.status === st.key;
+                            return `<button type="button" class="ticket-step-btn ${isCurrent ? 'is-current' : ''} ${st.danger ? 'is-danger' : ''}" data-notif-ticket-stage="${escapeHtml(ticket.id)}" data-stage-val="${escapeHtml(st.key)}" data-notif-id="${escapeHtml(n.id)}" ${isLocked || isCurrent ? 'disabled' : ''}>${escapeHtml(st.label)}</button>`;
+                          })
+                          .join('')}
+                      </div>
+                    </div>
+                  `;
+                } else {
+                  extraHtml = `
+                    <div class="notif-action-panel">
+                      <div class="notif-inline-actions">
+                        ${meta.reference_code ? `<span class="ticket-ref-code">${escapeHtml(meta.reference_code)}</span>` : ''}
+                        <button type="button" class="btn btn-primary btn-sm" data-jump-ticket="${escapeHtml(ticketId)}" data-auto-read-notif="${escapeHtml(n.id)}">فتح في غرفة العمليات</button>
+                      </div>
+                    </div>
+                  `;
+                }
+              } else if (n.type === 'urgent_surplus') {
+                const donationId = meta.donation_id || n.related_id || '';
+                const donObj = state.donations.find((d) => d.id === donationId) || null;
+                const expIso = donObj?.expiresAt || meta.expires_at || '';
+                const remStr = expIso ? formatUrgentRemaining(expIso) : '';
+                const donorObj = canMediate && donObj?.donorId
+                  ? (adminState.linking.donors || []).find((u) => u.id === donObj.donorId) || (adminState.users || []).find((u) => u.id === donObj.donorId)
+                  : null;
+                const donorPhone = donorObj?.phone || '';
+                const urgentWaText = `السلام عليكم، نتواصل معكم من إدارة *منصة تكافل* بخصوص الفائض العاجل (${donObj?.title || ''}) لتنسيق استلامه قبل انتهاء الصلاحية.`;
+
+                extraHtml = `
+                  <div class="notif-action-panel is-urgent-panel">
+                    <div class="notif-action-panel-head">
+                      <span>📍 ${escapeHtml(meta.governorate || donObj?.governorate || '')}${meta.district || donObj?.district ? ` - ${escapeHtml(meta.district || donObj?.district)}` : ''}</span>
+                      ${
+                        expIso
+                          ? remStr
+                            ? `<span class="urgent-timer-badge" data-urgent-expires="${escapeHtml(expIso)}">عاجل • متبقي ${escapeHtml(remStr)} ساعة</span>`
+                            : '<span class="badge badge-danger">منتهي الصلاحية</span>'
+                          : ''
+                      }
+                    </div>
+                    <div class="notif-inline-actions">
+                      ${donationId ? `<button type="button" class="btn btn-primary btn-sm" data-view-urgent-donation="${escapeHtml(donationId)}" data-auto-read-notif="${escapeHtml(n.id)}">عرض الفائض</button>` : ''}
+                      ${canMediate && donorPhone ? `<a href="${escapeHtml(buildWhatsAppHref(donorPhone, urgentWaText))}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" data-auto-read-notif="${escapeHtml(n.id)}">مراسلة المتبرع (واتساب)</a>` : ''}
+                      ${canMediate ? `<button type="button" class="btn btn-secondary btn-sm" data-jump-urgent-match="${escapeHtml(donationId)}" data-auto-read-notif="${escapeHtml(n.id)}">ربط بمحتاج الآن</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              } else if (['donor_need_link', 'mediation_delivered_donor', 'mediation_delivered_beneficiary'].includes(n.type)) {
+                const refCode = meta.reference_code || '';
+                const isBeneficiarySide = n.type === 'mediation_delivered_beneficiary';
+                extraHtml = `
+                  <div class="notif-action-panel">
+                    <div class="notif-inline-actions">
+                      ${refCode ? `<span class="ticket-ref-code">${escapeHtml(refCode)}</span>` : ''}
+                      <button type="button" class="btn btn-secondary btn-sm" data-nav="${isBeneficiarySide ? 'my-requests' : 'donations'}" data-auto-read-notif="${escapeHtml(n.id)}">${isBeneficiarySide ? 'عرض طلباتي' : 'عرض التبرعات'}</button>
+                    </div>
+                  </div>
+                `;
+              } else if (isContribApproval) {
                 const statusBadge =
                   contribStatus === 'approved'
                     ? '<span class="badge badge-primary">تمت الموافقة والاعتماد</span>'
@@ -2390,8 +2618,8 @@
                     ${
                       contribStatus === 'pending' && (isAdmin() || hasPermission('can_view_contribution_alerts'))
                         ? `<div class="notif-contrib-actions">
-                            <button type="button" class="btn btn-primary btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="approved">موافقة واعتماد المساهمة</button>
-                            <button type="button" class="btn btn-danger btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="rejected">رفض المساهمة</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="approved" data-auto-read-notif="${escapeHtml(n.id)}">موافقة واعتماد المساهمة</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-review-contribution="${escapeHtml(contribId)}" data-decision="rejected" data-auto-read-notif="${escapeHtml(n.id)}">رفض المساهمة</button>
                           </div>`
                         : ''
                     }
@@ -2429,15 +2657,15 @@
                               <button type="button" class="btn btn-secondary btn-sm" data-toggle-contact-reply="${escapeHtml(n.id)}">رد على الرسالة</button>
                               ${
                                 isAdmin() && meta.sender_id
-                                  ? `<button type="button" class="btn btn-primary btn-sm" data-admin-open-reset-pw="${escapeHtml(meta.sender_id)}" data-member-name="${escapeHtml(senderName)}" data-member-phone="${escapeHtml(senderPhone)}" data-report-id="${escapeHtml(reportId)}">تعيين كلمة مرور جديدة</button>`
+                                  ? `<button type="button" class="btn btn-primary btn-sm" data-admin-open-reset-pw="${escapeHtml(meta.sender_id)}" data-member-name="${escapeHtml(senderName)}" data-member-phone="${escapeHtml(senderPhone)}" data-report-id="${escapeHtml(reportId)}" data-auto-read-notif="${escapeHtml(n.id)}">تعيين كلمة مرور جديدة</button>`
                                   : ''
                               }
                             </div>
                             <div id="contact-reply-box-${escapeHtml(n.id)}" class="notif-reply-box" hidden>
                               <textarea id="contact-reply-input-${escapeHtml(n.id)}" rows="3" maxlength="2000" aria-label="نص الرد"></textarea>
                               <div class="notif-reply-actions">
-                                <button type="button" class="btn btn-primary btn-sm" data-send-contact-reply="${escapeHtml(reportId)}" data-notif-id="${escapeHtml(n.id)}">إرسال الرد</button>
-                                ${senderPhone ? `<button type="button" class="btn btn-whatsapp btn-sm" data-wa-contact-reply="${escapeHtml(senderPhone)}" data-notif-id="${escapeHtml(n.id)}" data-subject="${escapeHtml(subjectText)}">رد عبر واتساب</button>` : ''}
+                                <button type="button" class="btn btn-primary btn-sm" data-send-contact-reply="${escapeHtml(reportId)}" data-notif-id="${escapeHtml(n.id)}" data-auto-read-notif="${escapeHtml(n.id)}">إرسال الرد</button>
+                                ${senderPhone ? `<button type="button" class="btn btn-whatsapp btn-sm" data-wa-contact-reply="${escapeHtml(senderPhone)}" data-notif-id="${escapeHtml(n.id)}" data-subject="${escapeHtml(subjectText)}" data-auto-read-notif="${escapeHtml(n.id)}">رد عبر واتساب</button>` : ''}
                               </div>
                             </div>
                           `
@@ -2456,14 +2684,15 @@
                     <small class="muted-text">${escapeHtml(timeStr)}</small>
                   </div>
                   <div class="notif-item-actions">
-                    ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}">فتح المحادثة</button>` : ''}
+                    ${convId ? `<button type="button" class="btn btn-secondary btn-sm" data-open-conv="${escapeHtml(convId)}" data-auto-read-notif="${escapeHtml(n.id)}">فتح المحادثة</button>` : ''}
                     ${!n.is_read ? `<button type="button" class="btn btn-ghost btn-sm" data-mark-notif-read="${escapeHtml(n.id)}">تمت القراءة</button>` : '<span class="badge badge-neutral">مقروء</span>'}
+                    <button type="button" class="notif-delete-btn" data-delete-notif="${escapeHtml(n.id)}" aria-label="حذف الإشعار">حذف</button>
                   </div>
                 </div>
               `;
             })
             .join('')
-        : '<div class="empty-state">لا توجد إشعارات حاليًا.</div>';
+        : '<div class="empty-state">لا توجد إشعارات مطابقة للتصفية الحالية.</div>';
     }
   }
 
@@ -4677,6 +4906,60 @@
   // ربط الأحداث
   function bindEvents() {
     document.body.addEventListener('click', async (e) => {
+      const autoReadEl = e.target.closest('[data-auto-read-notif]');
+      if (autoReadEl) {
+        autoMarkNotifRead(autoReadEl.dataset.autoReadNotif);
+      }
+
+      const notifFilterBtn = e.target.closest('[data-notif-filter]');
+      if (notifFilterBtn) {
+        commState.notifFilter = notifFilterBtn.dataset.notifFilter || 'all';
+        renderCommunications();
+        return;
+      }
+
+      const delNotifBtn = e.target.closest('[data-delete-notif]');
+      if (delNotifBtn) {
+        await withButtonLoading(delNotifBtn, () => deleteNotification(delNotifBtn.dataset.deleteNotif));
+        return;
+      }
+
+      const jumpTicketBtn = e.target.closest('[data-jump-ticket]');
+      if (jumpTicketBtn) {
+        jumpToAdminTicket(jumpTicketBtn.dataset.jumpTicket);
+        return;
+      }
+
+      const jumpUrgentBtn = e.target.closest('[data-jump-urgent-match]');
+      if (jumpUrgentBtn) {
+        jumpToUrgentMatching(jumpUrgentBtn.dataset.jumpUrgentMatch);
+        return;
+      }
+
+      const viewUrgentDonBtn = e.target.closest('[data-view-urgent-donation]');
+      if (viewUrgentDonBtn) {
+        const donId = viewUrgentDonBtn.dataset.viewUrgentDonation;
+        if (state.donations.some((d) => d.id === donId)) {
+          openDonationModal(donId);
+        } else {
+          navigateTo('donations');
+        }
+        return;
+      }
+
+      const notifTicketStageBtn = e.target.closest('[data-notif-ticket-stage]');
+      if (notifTicketStageBtn) {
+        const ticketId = notifTicketStageBtn.dataset.notifTicketStage;
+        const stageVal = notifTicketStageBtn.dataset.stageVal;
+        const notifId = notifTicketStageBtn.dataset.notifId;
+        await withButtonLoading(notifTicketStageBtn, async () => {
+          await handleUpdateMediationTicket(ticketId, stageVal);
+          if (notifId) await autoMarkNotifRead(notifId);
+          renderCommunications();
+        });
+        return;
+      }
+
       const navBtn = e.target.closest('[data-nav]');
       if (navBtn) {
         navigateTo(navBtn.dataset.nav);
@@ -5372,6 +5655,10 @@
     const markAllNotifBtn = document.getElementById('mark-all-notifications-read-btn');
     if (markAllNotifBtn) {
       markAllNotifBtn.addEventListener('click', () => markNotificationsRead(null));
+    }
+    const deleteReadNotifsBtn = document.getElementById('delete-read-notifications-btn');
+    if (deleteReadNotifsBtn) {
+      deleteReadNotifsBtn.addEventListener('click', () => withButtonLoading(deleteReadNotifsBtn, deleteReadNotifications));
     }
 
     const closeConvBtn = document.getElementById('close-conversation-btn');
