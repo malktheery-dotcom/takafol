@@ -10,18 +10,17 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Send lightweight health request to Supabase
-        env:
-          SB_URL: ${{ secrets.SUPABASE_URL }}
-          SB_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Visit live Takafol site to trigger Supabase query
         run: |
-          CLEAN_URL=$(echo "$SB_URL" | tr -d '[:space:]' | sed 's:/*$::')
-          CLEAN_KEY=$(echo "$SB_KEY" | tr -d '[:space:]')
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "$CLEAN_URL/auth/v1/settings" \
-            -H "apikey: $CLEAN_KEY")
-          echo "Supabase HTTP Status: $STATUS"
-          if [ "$STATUS" -ge 400 ] || [ "$STATUS" -eq 000 ]; then
-            echo "Ping failed with status $STATUS"
-            exit 1
-          fi
+          npx playwright@latest install chromium
+          node -e '
+            const { chromium } = require("playwright");
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              await page.goto("https://malktheery-dotcom.github.io/takafol/", { waitUntil: "networkidle", timeout: 60000 });
+              await page.waitForTimeout(4000);
+              console.log("Page loaded:", await page.title());
+              await browser.close();
+            })();
+          '
