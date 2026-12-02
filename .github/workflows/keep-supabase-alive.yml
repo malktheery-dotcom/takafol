@@ -4,7 +4,7 @@ on:
   schedule:
     # يعمل تلقائيًا كل 5 أيام الساعة 03:00 صباحًا بتوقيت UTC
     - cron: '0 3 */5 * *'
-  workflow_dispatch: # يتيح لك تشغيله يدويًا للتجربة في أي وقت
+  workflow_dispatch:
 
 jobs:
   ping-supabase:
@@ -13,11 +13,10 @@ jobs:
       - name: Send lightweight read request to Supabase
         run: |
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            -I "${{ secrets.SUPABASE_URL }}/rest/v1/public_donations?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+            "${{ secrets.SUPABASE_URL }}/rest/v1/public_donations?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
           echo "Supabase HTTP Status: $STATUS"
-          if [ "$STATUS" -ge 400 ]; then
+          if [ "$STATUS" -ge 400 ] || [ "$STATUS" -eq 000 ]; then
             echo "Ping failed with status $STATUS"
             exit 1
           fi
