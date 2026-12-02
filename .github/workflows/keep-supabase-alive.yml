@@ -10,11 +10,16 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Send lightweight read request to Supabase
+      - name: Send lightweight health request to Supabase
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          CLEAN_URL=$(echo "$SB_URL" | tr -d '[:space:]' | sed 's:/*$::')
+          CLEAN_KEY=$(echo "$SB_KEY" | tr -d '[:space:]')
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/public_donations?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
+            "$CLEAN_URL/auth/v1/settings" \
+            -H "apikey: $CLEAN_KEY")
           echo "Supabase HTTP Status: $STATUS"
           if [ "$STATUS" -ge 400 ] || [ "$STATUS" -eq 000 ]; then
             echo "Ping failed with status $STATUS"
