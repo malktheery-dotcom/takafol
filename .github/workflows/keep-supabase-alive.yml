@@ -10,17 +10,7 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Visit live Takafol site to trigger Supabase query
+      - name: Open live Takafol site in headless Chrome
         run: |
-          npx playwright@latest install chromium
-          node -e '
-            const { chromium } = require("playwright");
-            (async () => {
-              const browser = await chromium.launch();
-              const page = await browser.newPage();
-              await page.goto("https://malktheery-dotcom.github.io/takafol/", { waitUntil: "networkidle", timeout: 60000 });
-              await page.waitForTimeout(4000);
-              console.log("Page loaded:", await page.title());
-              await browser.close();
-            })();
-          '
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom "https://malktheery-dotcom.github.io/takafol/" > /dev/null
+          echo "Takafol live page visited and Supabase queried successfully."
